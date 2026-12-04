@@ -14,6 +14,7 @@ import { User } from "../definitions";
 import { serverFetch } from "@/app/lib/server-fetch";
 import { parseApiErrors } from "@/app/lib/parse-api-errors";
 import { SESSION_EXPIRED_MESSAGE } from "@/app/lib/constants";
+import { safeCallbackPath } from "@/app/lib/safe-callback-path";
 
 const apiUrl = process.env.API_URL!;
 
@@ -27,40 +28,39 @@ export type State = {
   message?: string;
 };
 
-export const updateProfile = async (_prevState: State, formData: FormData) => {
+type NicknameSubmissionOutcome = {
+  successMessage: string;
+  moveAfterSuccess: () => never;
+};
+
+const submitNickname = async (
+  formData: FormData,
+  { successMessage, moveAfterSuccess }: NicknameSubmissionOutcome,
+): Promise<State> => {
   const session = await getSession();
 
   const raw = formData.get("nickname");
   const nickname = typeof raw === "string" ? raw : undefined;
 
-  const params = {
-    user: { nickname },
-  };
-
   try {
     const res = await serverFetch(`${apiUrl}/api/v1/user/profile`, {
       method: "PATCH",
       token: session?.accessToken,
-      body: JSON.stringify(params),
+      body: JSON.stringify({ user: { nickname } }),
     });
 
     switch (res.status) {
       case 200: {
         const userData = (await res.json()).data as User;
-        const newNickname = userData.attributes.nickname;
-        // Rails では、すでに更新済み。ここで失敗しても、cookie の nickname が古いだけで、
-        // 再サインインで直る。「更新できなかった」と表示すると、再送信しても変わらない更新になる
+        // Rails では、すでに反映済み。ここで失敗しても、cookie の nickname が古いだけで、
+        // 再サインインで直る。失敗として表示すると、再送信しても変わらない操作になる
         try {
-          await updateSessionNickname(newNickname);
+          await updateSessionNickname(userData.attributes.nickname);
         } catch (error) {
           console.error("[profile] failed to update the session:", error);
         }
-        await setFlash({
-          type: "success",
-          message: "プロフィールを更新しました",
-        });
-        revalidatePath("/user/profile");
-        redirect("/user/profile");
+        await setFlash({ type: "success", message: successMessage });
+        return moveAfterSuccess();
       }
       case 401:
         await setFlash({
@@ -68,19 +68,20 @@ export const updateProfile = async (_prevState: State, formData: FormData) => {
           message: SESSION_EXPIRED_MESSAGE,
         });
         await signOutAndRedirect(signinPath, { revokeApiKey: false });
-        return {} as State;
-      case 400:
+        return {};
+      case 400: {
         const data = await res.json();
         await setFlash({ type: "error", message: "入力に誤りがあります" });
         return {
           errors: parseApiErrors(data.errors),
           values: { nickname },
-        } as State;
+        };
+      }
       default:
         await setFlash({ type: "error", message: "リクエストに失敗しました" });
         return {
           values: { nickname },
-        } as State;
+        };
     }
   } catch (error) {
     if (isRedirectError(error)) {
@@ -89,9 +90,31 @@ export const updateProfile = async (_prevState: State, formData: FormData) => {
     await setFlash({ type: "error", message: "予期せぬエラーが発生しました" });
     return {
       values: { nickname },
-    } as State;
+    };
   }
 };
+
+export const updateProfile = async (
+  _prevState: State,
+  formData: FormData,
+): Promise<State> =>
+  submitNickname(formData, {
+    successMessage: "プロフィールを更新しました",
+    moveAfterSuccess: () => {
+      revalidatePath("/user/profile");
+      redirect("/user/profile");
+    },
+  });
+
+export const setupNickname = async (
+  _prevState: State,
+  formData: FormData,
+): Promise<State> =>
+  submitNickname(formData, {
+    successMessage: "ニックネームを設定しました",
+    moveAfterSuccess: () =>
+      redirect(safeCallbackPath(formData.get("callbackUrl"))),
+  });
 
 export const updateShowAnswerCount = async (
   showAnswerCount: boolean,

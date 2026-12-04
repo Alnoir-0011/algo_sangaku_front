@@ -9,13 +9,17 @@ vi.hoisted(() => {
   process.env.API_URL = "http://api.test";
 });
 
-const { revokeRailsApiKeyMock, serverFetchMock, setFlashMock } = vi.hoisted(
-  () => ({
-    revokeRailsApiKeyMock: vi.fn(),
-    serverFetchMock: vi.fn(),
-    setFlashMock: vi.fn(),
-  }),
-);
+const {
+  revokeRailsApiKeyMock,
+  serverFetchMock,
+  setFlashMock,
+  setWelcomeNicknameMarkerMock,
+} = vi.hoisted(() => ({
+  revokeRailsApiKeyMock: vi.fn(),
+  serverFetchMock: vi.fn(),
+  setFlashMock: vi.fn(),
+  setWelcomeNicknameMarkerMock: vi.fn(),
+}));
 
 vi.mock("@/app/lib/server-fetch", () => ({ serverFetch: serverFetchMock }));
 vi.mock("@/app/lib/rails-api-key", async (importOriginal) => ({
@@ -23,7 +27,11 @@ vi.mock("@/app/lib/rails-api-key", async (importOriginal) => ({
   revokeRailsApiKey: revokeRailsApiKeyMock,
 }));
 vi.mock("@/app/lib/set-flash", () => ({ setFlash: setFlashMock }));
+vi.mock("@/app/lib/welcome-nickname", () => ({
+  setWelcomeNicknameMarker: setWelcomeNicknameMarkerMock,
+}));
 
+import { symmetricDecodeJWT } from "better-auth/crypto";
 import { auth } from "@/auth";
 import {
   createAuthKit,
@@ -36,6 +44,7 @@ const { signIn, attemptSignIn, get } = createAuthKit(auth, serverFetchMock);
 beforeEach(() => {
   revokeRailsApiKeyMock.mockReset();
   setFlashMock.mockReset();
+  setWelcomeNicknameMarkerMock.mockReset();
 });
 
 const sessionOf = (cookie: string, instance = auth) =>
@@ -183,6 +192,72 @@ describe("sign-in message", () => {
     expect(serverFetchMock).toHaveBeenCalledTimes(1);
     expect(response.headers.get("location")).toContain("error=");
     expect(setFlashMock).not.toHaveBeenCalled();
+  });
+});
+
+// 初回のサインイン
+describe("first sign-in", () => {
+  // 新規ユーザーとしてサインインしたら、ニックネーム設定の目印 cookie を書く関数が 1 回呼ばれる
+  test("should allow me to get the welcome nickname marker when I sign in as a new user", async () => {
+    await signIn("my-token", { newUser: true });
+
+    expect(setWelcomeNicknameMarkerMock).toHaveBeenCalledTimes(1);
+  });
+
+  // 既存のユーザーとして再サインインしたら、ニックネーム設定の目印 cookie を書く関数が呼ばれない
+  // 固定: overrideUserInfoOnSignIn が、前回の railsNewUser: true を今回の false で上書きする
+  test("should not allow me to get the welcome nickname marker when I sign in again as an existing user", async () => {
+    const first = await signIn("first-token", { newUser: true });
+    setWelcomeNicknameMarkerMock.mockClear();
+
+    await signIn("second-token", { cookie: first.cookie, newUser: false });
+
+    expect(setWelcomeNicknameMarkerMock).not.toHaveBeenCalled();
+  });
+
+  // バックエンドの応答に meta が無いとき、ニックネーム設定の目印 cookie を書く関数が呼ばれない
+  // 固定: meta が無いとき railsNewUser が false になり、overrideUserInfoOnSignIn が、前回の true を上書きする
+  test("should not allow me to get the welcome nickname marker when the backend response has no meta", async () => {
+    const first = await signIn("first-token", { newUser: true });
+    setWelcomeNicknameMarkerMock.mockClear();
+
+    await signIn("second-token", { cookie: first.cookie });
+
+    expect(setWelcomeNicknameMarkerMock).not.toHaveBeenCalled();
+  });
+
+  // サインインの応答の cookie に、新規ユーザーかどうかの情報が出ない
+  // 固定: railsNewUser の additionalFields が returned: false で、cookie cache の session_data（JWE）の中身にも出ない。
+  // 暗号文の文字列を調べても、項目名は現れないため、復号して中身を調べる
+  test("should not allow me to receive whether I am a new user in my cookies", async () => {
+    const { response } = await signIn("my-token", { newUser: true });
+
+    const sessionDataPair = response.headers
+      .getSetCookie()
+      .map((setCookie) => setCookie.split(";")[0])
+      .find((pair) => pair.startsWith("better-auth.session_data="));
+    expect(sessionDataPair).toBeDefined();
+    const decoded = await symmetricDecodeJWT(
+      decodeURIComponent(sessionDataPair!.slice(sessionDataPair!.indexOf("=") + 1)),
+      process.env.BETTER_AUTH_SECRET!,
+      "better-auth-session",
+    );
+    const payload = JSON.stringify(decoded);
+    expect(payload).toContain('"nickname":"nick"');
+    expect(payload).not.toContain("railsNewUser");
+  });
+
+  // セッションの HTTP 応答に、新規ユーザーかどうかの情報が出ない
+  // 固定: HTTP 経由の get-session が、許可リストの項目だけを返す
+  test("should not allow me to receive whether I am a new user in the session", async () => {
+    const { cookie } = await signIn("my-token", { newUser: true });
+
+    const response = await get("/get-session", cookie);
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('"nickname":"nick"');
+    expect(body).not.toContain("railsNewUser");
   });
 });
 

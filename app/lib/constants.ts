@@ -14,3 +14,5 @@ export const SESSION_EXPIRED_MESSAGE =
 // error.message をそのまま出さず固定文言にするのは、URL やパスなどの内部情報を画面に出さないため。
 export const SUBMIT_FAILURE_MESSAGE =
   "送信に失敗しました。通信状況を確認して、もう一度お試しください";
+
+export const WELCOME_NICKNAME_COOKIE = "welcome_nickname";

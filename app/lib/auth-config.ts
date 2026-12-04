@@ -14,6 +14,10 @@ export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
 // のは、許可リストで HTTP 経由を拒否しているため
 export const userAdditionalFields = {
   railsAccessToken: { type: "string", required: false, returned: false },
+  // returned: true にしない。サインインの 1 回だけ意味のある値が、cookie cache（session_data）と
+  // サーバー側の getSession に、7 日間残り続ける。HTTP 応答には、auth.ts の customSession が
+  // 項目を列挙するため、これとは別に出ない
+  railsNewUser: { type: "boolean", required: false, returned: false },
   nickname: { type: "string", required: false },
   role: { type: "string", required: false },
 } as const;
