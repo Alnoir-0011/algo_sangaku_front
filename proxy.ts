@@ -6,10 +6,13 @@ import { railsUserOf } from "@/app/lib/rails-user";
 import {
   authRoutes,
   isPublicPath,
+  apiPrefix,
   apiAuthPrefix,
   adminRoutePrefix,
   DEFAULT_LOGIN_REDIRECT,
+  welcomeNicknamePath,
 } from "@/routes";
+import { WELCOME_NICKNAME_COOKIE } from "@/app/lib/constants";
 import { setFlash } from "@/app/lib/set-flash";
 import {
   runGuard,
@@ -74,6 +77,9 @@ function applyDebugHeaders(
   }
 }
 
+const isSameOrUnder = (pathname: string, prefix: string): boolean =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`);
+
 export default async function proxy(req: NextRequest) {
   const { nextUrl } = req;
   // Better Auth のセッションがあり、user に Rails の ApiKey などが揃っているときだけ
@@ -115,10 +121,30 @@ export default async function proxy(req: NextRequest) {
     });
   }
 
+  // isApiAuthRoute は /api/auth 配下だけなので使わない。/api/authors など他の API の呼び出しでも
+  // 目印 cookie を消費させないため、/api 全体を除外する
+  const isApiRoute = isSameOrUnder(nextUrl.pathname, apiPrefix);
+  // 目印はドキュメント遷移だけで消費する。Server Action の POST は、307 で POST のまま設定ページへ
+  // 再送され、プリフェッチや RSC の取得は、設定ページを見せないまま目印を消してしまう。
+  // sec-fetch-mode を送らない古いブラウザでは誘導しないが、失敗の向きが安全側になる
+  const isDocumentNavigation =
+    req.method === "GET" && req.headers.get("sec-fetch-mode") === "navigate";
+  const hasWelcomeNicknameMarker =
+    isLoggedIn &&
+    !isApiRoute &&
+    isDocumentNavigation &&
+    req.cookies.has(WELCOME_NICKNAME_COOKIE);
+
+  if (hasWelcomeNicknameMarker && nextUrl.pathname !== welcomeNicknamePath) {
+    const url = new URL(welcomeNicknamePath, nextUrl);
+    url.searchParams.set("callbackUrl", nextUrl.pathname + nextUrl.search);
+    const response = NextResponse.redirect(url);
+    response.cookies.delete(WELCOME_NICKNAME_COOKIE);
+    return response;
+  }
+
   // /api/authors のような、前方一致する別のルートを、認証の対象外にしない
-  const isApiAuthRoute =
-    nextUrl.pathname === apiAuthPrefix ||
-    nextUrl.pathname.startsWith(`${apiAuthPrefix}/`);
+  const isApiAuthRoute = isSameOrUnder(nextUrl.pathname, apiAuthPrefix);
   // const isPublicRoute = publicRoutes.includes(nextUrl.pathname);
 
   const isPublicRoute = isPublicPath(nextUrl.pathname);
@@ -151,12 +177,16 @@ export default async function proxy(req: NextRequest) {
     }
   }
 
-  // off のときは何も返さず、ガード導入前とまったく同じ挙動にする
-  if (guardMode === "off") return;
+  // off のときは何も返さず、ガード導入前とまったく同じ挙動にする。
+  // ただし目印 cookie を削除するには応答が必要なので、その場合だけ off でも返す
+  if (guardMode === "off" && !hasWelcomeNicknameMarker) return;
 
   // 許可時に残量を返さない。攻撃者がしきい値の逆算とペース調整に使えるうえ、
   // 中間キャッシュに保存されると無関係な利用者へ配られる余地がある
   const response = NextResponse.next();
+  if (hasWelcomeNicknameMarker) {
+    response.cookies.delete(WELCOME_NICKNAME_COOKIE);
+  }
   applyDebugHeaders(response, req, decision);
   return response;
 }

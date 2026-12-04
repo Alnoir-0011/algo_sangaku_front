@@ -72,7 +72,12 @@ const issuesSessionToken = (response: Response) =>
         !/max-age=0/i.test(setCookie),
     );
 
-type Identity = { cookie?: string; email?: string; sub?: string };
+type Identity = {
+  cookie?: string;
+  email?: string;
+  sub?: string;
+  newUser?: boolean;
+};
 
 // 実際の流れ（サインインの開始 → state cookie → Google からのコールバック）を通す。
 // Google のトークンは stubGoogleTokenEndpoint で用意する
@@ -107,12 +112,16 @@ export function createAuthKit(
   });
 
   // サインインのたびに、バックエンドは新しい ApiKey を発行する
-  const backendIssues = (accessToken: string) =>
+  const backendIssues = (
+    accessToken: string,
+    { newUser }: { newUser?: boolean } = {},
+  ) =>
     serverFetchMock.mockImplementation(
       async () =>
         new Response(
           JSON.stringify({
             data: { attributes: { nickname: "nick", role: "admin" } },
+            ...(newUser === undefined ? {} : { meta: { new_user: newUser } }),
           }),
           { status: 200, headers: { accesstoken: accessToken } },
         ),
@@ -124,9 +133,10 @@ export function createAuthKit(
       cookie = "",
       email = "me@example.com",
       sub = "google-sub",
+      newUser,
     }: Identity = {},
   ) => {
-    backendIssues(accessToken);
+    backendIssues(accessToken, { newUser });
     stubGoogleTokenEndpoint(idTokenOf({ sub, email, name: "Me" }));
     return callGoogleCallback(auth, cookie, origin);
   };

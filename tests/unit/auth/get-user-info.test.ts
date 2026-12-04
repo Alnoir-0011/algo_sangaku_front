@@ -102,6 +102,32 @@ describe("Google sign-in", () => {
     expect(setFlashMock).not.toHaveBeenCalled();
   });
 
+  // バックエンドの応答が「%s」のとき、新規ユーザーかどうかが明示的な真偽値で伝わる
+  test.each([
+    ["says I am a new user", { new_user: true }, true],
+    ["says I am not a new user", { new_user: false }, false],
+    ["has no meta (an older backend)", undefined, false],
+  ])(
+    "should allow me to be told explicitly whether I am a new user when the backend response %s",
+    async (_label, meta, expected) => {
+      serverFetchMock.mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            data: { attributes: { nickname: "nick", role: "admin" } },
+            ...(meta === undefined ? {} : { meta }),
+          }),
+          { status: 200, headers: { accesstoken: "api-token" } },
+        ),
+      );
+
+      const result = (await getUserInfo()({ idToken: validIdToken })) as {
+        user: { railsNewUser?: boolean };
+      };
+
+      expect(result.user.railsNewUser).toBe(expected);
+    },
+  );
+
   // 失敗しうる処理が失敗したとき
   describe("when something that can fail fails", () => {
     // ID トークンがないと、サインインできない

@@ -17,7 +17,11 @@ export const authRoutes: string[] = ["/signin"];
 
 export const signinPath: string = "/signin";
 
-export const apiAuthPrefix: string = "/api/auth";
+export const welcomeNicknamePath: string = "/setup/nickname";
+
+export const apiPrefix: string = "/api";
+
+export const apiAuthPrefix: string = `${apiPrefix}/auth`;
 
 export const adminRoutePrefix: string = "/admin";
 

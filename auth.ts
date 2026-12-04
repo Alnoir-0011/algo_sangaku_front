@@ -9,6 +9,7 @@ import { customSession } from "better-auth/plugins";
 import type { GoogleProfile } from "better-auth/social-providers";
 
 import { setFlash } from "@/app/lib/set-flash";
+import { setWelcomeNicknameMarker } from "@/app/lib/welcome-nickname";
 import { serverFetch } from "@/app/lib/server-fetch";
 import { apiUrl } from "@/app/lib/config";
 import { DEFAULT_NETWORK_TIMEOUT_MS } from "@/app/lib/constants";
@@ -147,7 +148,11 @@ export const auth = betterAuth({
               // ここで行う
               try {
                 const body = await response.json();
-                return { accessToken, attributes: body.data.attributes };
+                return {
+                  accessToken,
+                  attributes: body.data.attributes,
+                  newUser: body.meta?.new_user === true,
+                };
               } catch (error) {
                 await revokeRailsApiKey(accessToken);
                 throw error;
@@ -175,6 +180,7 @@ export const auth = betterAuth({
               image: claims.picture,
               emailVerified: claims.email_verified ?? false,
               railsAccessToken: rails.accessToken,
+              railsNewUser: authenticated.newUser,
               nickname: rails.nickname,
               role: rails.role,
             },
@@ -235,6 +241,10 @@ export const auth = betterAuth({
       const previous = previousApiKeys.get(ctx.context);
       const issued = railsUserOf(ctx.context.newSession)?.accessToken;
       if (previous && previous !== issued) await revokeRailsApiKey(previous);
+
+      // 失効より後に書く。cookie の書き込みが例外を投げても、古い ApiKey を残さない
+      const user = ctx.context.newSession.user as Record<string, unknown>;
+      if (user.railsNewUser === true) await setWelcomeNicknameMarker();
     }),
   },
   plugins: [
