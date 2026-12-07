@@ -51,7 +51,7 @@ test.describe("Result", () => {
       <Result index={2} id="1" pollInterval={TEST_POLL_INTERVAL} />,
     );
     await expect(component.getByTestId("result-3")).toBeVisible();
-    await expect(component.getByText("3")).toBeVisible();
+    await expect(component.getByText("3", { exact: true })).toBeVisible();
   });
 
   // ポーリング中はローディング表示が見える
@@ -72,13 +72,17 @@ test.describe("Result", () => {
     const component = await mount(
       <Result index={0} id="1" pollInterval={TEST_POLL_INTERVAL} />,
     );
-    // ルートを保留している間はローディング中
-    await expect(
-      component.getByRole("progressbar").first(),
-    ).toBeVisible();
+    try {
+      // ルートを保留している間はローディング中
+      await expect(
+        component.getByRole("progressbar").first(),
+      ).toBeVisible();
+    } finally {
+      // アサートが失敗しても、保留したルートを残さない
+      resolveRoute();
+    }
 
     // ルートを解決してポーリング完了を待つ
-    resolveRoute();
     await expect(component.getByTestId("result-1")).toBeVisible();
   });
 

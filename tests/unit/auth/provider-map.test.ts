@@ -17,7 +17,7 @@ import { getProviderMap } from "@/auth";
 // サインインページ向けのプロバイダーマップ
 describe("provider map for the sign-in page", () => {
   // 設定済みの各プロバイダーの id と name が得られる
-  test("should allow me to see the sign-in button of each provider that is set up", async () => {
+  test("should return the id and name of each provider that is set up", async () => {
     expect(await getProviderMap()).toEqual([{ id: "google", name: "Google" }]);
   });
 

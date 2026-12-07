@@ -1,4 +1,4 @@
-import { describe, test, expect, vi, beforeEach } from "vitest";
+import { describe, test, expect, vi, beforeEach, afterEach } from "vitest";
 import { serverFetch } from "@/app/lib/server-fetch";
 import { DEFAULT_NETWORK_TIMEOUT_MS } from "@/app/lib/constants";
 
@@ -10,6 +10,11 @@ function mockSuccessResponse() {
 describe("serverFetch", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(mockSuccessResponse()));
+  });
+
+  // アサートが失敗しても、AbortSignal.timeout のスパイを後続のテストへ残さない
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   // 呼び出し元が signal を渡さないとき、デフォルトの AbortSignal を付ける
@@ -29,7 +34,6 @@ describe("serverFetch", () => {
     await serverFetch("https://example.com/api", { timeoutMs: 30_000 });
 
     expect(timeoutSpy).toHaveBeenCalledWith(30_000);
-    timeoutSpy.mockRestore();
   });
 
   // timeoutMs が指定されないとき、DEFAULT_NETWORK_TIMEOUT_MS を使う
@@ -39,7 +43,6 @@ describe("serverFetch", () => {
     await serverFetch("https://example.com/api");
 
     expect(timeoutSpy).toHaveBeenCalledWith(DEFAULT_NETWORK_TIMEOUT_MS);
-    timeoutSpy.mockRestore();
   });
 
   // タイムアウト用の signal も付いていても、呼び出し元の signal が abort されたときは中断する

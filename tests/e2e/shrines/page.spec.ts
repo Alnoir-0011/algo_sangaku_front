@@ -83,8 +83,16 @@ test.describe("/shrines (successful load)", () => {
     const button = page.getByRole("button", { name: "このエリアで探す" });
     await expect(button).toBeVisible({ timeout: 10_000 });
     // ボタン再クリックで completeLoadEvent が true の状態で loadShrines が呼ばれる
+    const searched = page.waitForResponse(
+      (response) =>
+        response.request().method() === "POST" &&
+        new URL(response.url()).pathname === "/shrines",
+    );
     await button.click();
-    await expect(page.getByTestId('flash-message')).not.toBeVisible({ timeout: 3_000 });
+    await searched;
+    // 検索中はボタンが無効になる。再び有効になった時点で、検索の結果の反映まで終わっている
+    await expect(button).toBeEnabled();
+    await expect(page.getByTestId('flash-message')).not.toBeVisible();
   });
 
   // lat/lng クエリパラメータ付きで遷移すると、エリア検索ボタンが見える
@@ -259,7 +267,7 @@ test.describe("/shrines search tab (geolocation success, nearby shrine)", () => 
   });
 
   // 検索タブへ切り替えると、現在いる神社ブロックが見え、一覧には重複して表示されない
-  test("should allow me to switch to the search tab and see the 現在いる神社 block without duplicating it in the list", async ({
+  test("should allow me to switch to the search tab and see the current shrine block without duplicating it in the list", async ({
     page,
   }) => {
     await page.goto("/shrines");
@@ -329,7 +337,7 @@ test.describe("/shrines search tab (geolocation success, no nearby shrine)", () 
   });
 
   // 100m 以内に神社がないとき、現在いる神社ブロックが見えない
-  test("should not allow me to see the 現在いる神社 block when no shrine is within 100m", async ({
+  test("should not allow me to see the current shrine block when no shrine is within 100m", async ({
     page,
   }) => {
     await page.goto("/shrines?tab=search");

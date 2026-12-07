@@ -1,4 +1,5 @@
 import { setSession, setAdminSession } from "@/tests/__helpers__/signin";
+import { waitForHydration } from "@/tests/__helpers__/hydration";
 import {
   test,
   expect,
@@ -71,16 +72,24 @@ test.describe("/admin/shrines/new", () => {
     });
 
     // 作成 ラベルの作成ボタンが見える
-    test("should allow me to see create button with 作成 label", async ({ page }) => {
+    test("should allow me to see the create button labeled as create", async ({ page }) => {
       await setAdminSession(page);
       await page.goto("/admin/shrines/new");
       await expect(page.getByRole("button", { name: "作成" })).toBeVisible({ timeout: 10_000 });
     });
 
     // 神社を作成できる
-    test("should allow me to create a shrine", async ({ page }) => {
+    test("should allow me to create a shrine", async ({ page, msw }) => {
+      let capturedBody: unknown;
+      msw.use(
+        http.post(`${apiUrl}/api/v1/admin/shrines`, async ({ request }) => {
+          capturedBody = await request.json();
+          return HttpResponse.json(createResponse, { status: 201 });
+        }),
+      );
       await setAdminSession(page);
       await page.goto("/admin/shrines/new");
+      await waitForHydration(page.getByLabel("神社名"));
       await page.getByLabel("神社名").fill("新規神社");
       await page.getByLabel("住所").fill("東京都新宿区1-1");
       await page.getByLabel("緯度").fill("35.6938");
@@ -90,6 +99,15 @@ test.describe("/admin/shrines/new", () => {
       const flash = page.getByTestId("flash-message");
       await expect(flash).toBeVisible({ timeout: 10_000 });
       await expect(flash).toContainText("神社を作成しました");
+      expect(capturedBody).toEqual({
+        shrine: {
+          name: "新規神社",
+          address: "東京都新宿区1-1",
+          latitude: 35.6938,
+          longitude: 139.7036,
+          place_id: "ChIJtest123",
+        },
+      });
     });
   });
 });

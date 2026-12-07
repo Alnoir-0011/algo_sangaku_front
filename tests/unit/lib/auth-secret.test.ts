@@ -25,7 +25,7 @@ describe("resolveAuthSecret", () => {
   });
 
   // BETTER_AUTH_SECRET と AUTH_SECRET がどちらも空のとき、空文字がそのまま返る（拒否は呼び出し側の責務）
-  test("should not allow an empty secret to be used", () => {
+  test("should return an empty string when both secrets are empty", () => {
     vi.stubEnv("BETTER_AUTH_SECRET", "");
     vi.stubEnv("AUTH_SECRET", "");
 

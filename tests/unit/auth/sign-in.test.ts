@@ -264,7 +264,7 @@ describe("first sign-in", () => {
 // サインインの失敗
 describe("sign-in failure", () => {
   // サーバー側に存在しない state が渡されたとき、エラー付きでサインインページへ遷移する
-  test("should allow me to be sent to the sign-in page with the error when the state is missing", async () => {
+  test("should allow me to be sent to the sign-in page with the error when the state is not known to the server", async () => {
     const response = await get("/callback/google?code=code&state=unknown");
 
     const location = new URL(response.headers.get("location")!, ORIGIN);

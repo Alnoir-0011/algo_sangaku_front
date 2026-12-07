@@ -47,7 +47,12 @@ async function dragLocatorTo(page: Page, source: Locator, target: Locator) {
   await page.mouse.up();
   // ドロップ後の state 更新・再レンダリングが完了するまで待つ。次のドラッグの
   // boundingBox 取得がこのレンダリング中の座標を掴まないようにするため。
-  await page.waitForTimeout(200);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 }
 
 // 並べ替え算額の作成フロー全体
@@ -259,6 +264,7 @@ test.describe("reorder sangaku full creation flow", () => {
       const sangaku = page.getByRole("heading", {
         name: "reorder_before_dedicate",
       });
+      await waitForHydration(sangaku);
       await sangaku.click();
       const modal = page.getByRole("dialog");
       const heading = modal.getByRole("heading", {
@@ -397,7 +403,10 @@ test.describe("reorder sangaku full creation flow", () => {
     });
     await expect(codeTitle).toBeVisible();
     await expect(
-      codeTitle.locator("xpath=..").getByText("コード記述"),
+      page
+        .locator("div")
+        .filter({ has: codeTitle, hasText: "コード記述" })
+        .last(),
     ).toBeVisible();
 
     const reorderTitle = page.getByRole("heading", {
@@ -405,7 +414,10 @@ test.describe("reorder sangaku full creation flow", () => {
     });
     await expect(reorderTitle).toBeVisible();
     await expect(
-      reorderTitle.locator("xpath=..").getByText("並べ替え"),
+      page
+        .locator("div")
+        .filter({ has: reorderTitle, hasText: "並べ替え" })
+        .last(),
     ).toBeVisible();
 
     // Act: reorder形式のカードの保存ボタンをクリックする

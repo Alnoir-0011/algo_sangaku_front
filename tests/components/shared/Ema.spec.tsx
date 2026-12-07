@@ -9,9 +9,13 @@ test.describe("Ema", () => {
     await expect(component.getByText("テストコンテンツ")).toBeVisible();
   });
 
-  // width を渡しても、内容が見える
-  test("should allow me to see content with custom width", async ({ mount }) => {
+  // width を渡すと、その幅（rem）で内容が見える
+  test("should allow me to see the content in a box of the given width", async ({
+    mount,
+  }) => {
     const component = await mount(<Ema width={24}>コンテンツ</Ema>);
-    await expect(component.getByText("コンテンツ")).toBeVisible();
+    const content = component.getByText("コンテンツ");
+    await expect(content).toBeVisible();
+    await expect(content).toHaveCSS("width", "384px");
   });
 });

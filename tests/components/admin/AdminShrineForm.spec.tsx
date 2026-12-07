@@ -4,38 +4,38 @@ import { SUBMIT_FAILURE_MESSAGE_TEXT } from "@/tests/__helpers__/submit-failure"
 
 // AdminShrineForm（作成モード）
 test.describe("AdminShrineForm (create mode)", () => {
-  // 名前の入力欄がある
-  test("should have name input", async ({ mount }) => {
+  // 名前の入力欄が見える
+  test("should allow me to see the name input", async ({ mount }) => {
     const component = await mount(<AdminShrineForm />);
     await expect(component.getByLabel("神社名")).toBeVisible();
   });
 
-  // 住所の入力欄がある
-  test("should have address input", async ({ mount }) => {
+  // 住所の入力欄が見える
+  test("should allow me to see the address input", async ({ mount }) => {
     const component = await mount(<AdminShrineForm />);
     await expect(component.getByLabel("住所")).toBeVisible();
   });
 
-  // 緯度の入力欄がある
-  test("should have latitude input", async ({ mount }) => {
+  // 緯度の入力欄が見える
+  test("should allow me to see the latitude input", async ({ mount }) => {
     const component = await mount(<AdminShrineForm />);
     await expect(component.getByLabel("緯度")).toBeVisible();
   });
 
-  // 経度の入力欄がある
-  test("should have longitude input", async ({ mount }) => {
+  // 経度の入力欄が見える
+  test("should allow me to see the longitude input", async ({ mount }) => {
     const component = await mount(<AdminShrineForm />);
     await expect(component.getByLabel("経度")).toBeVisible();
   });
 
-  // place_id の入力欄がある
-  test("should have place_id input", async ({ mount }) => {
+  // place_id の入力欄が見える
+  test("should allow me to see the place_id input", async ({ mount }) => {
     const component = await mount(<AdminShrineForm />);
     await expect(component.getByLabel("Place ID")).toBeVisible();
   });
 
-  // 送信ボタンがある
-  test("should have submit button", async ({ mount }) => {
+  // 送信ボタンが見える
+  test("should allow me to see the submit button", async ({ mount }) => {
     const component = await mount(<AdminShrineForm />);
     await expect(component.getByRole("button", { name: "作成" })).toBeVisible();
   });
@@ -55,14 +55,14 @@ test.describe("AdminShrineForm (edit mode)", () => {
     },
   };
 
-  // 既存の神社データで名前が入力済みになっている
-  test("should pre-fill name with existing shrine data", async ({ mount }) => {
+  // 既存の神社データで入力済みの名前が見える
+  test("should allow me to see the name pre-filled with existing shrine data", async ({ mount }) => {
     const component = await mount(<AdminShrineForm shrine={shrine} />);
     await expect(component.getByLabel("神社名")).toHaveValue("既存の神社");
   });
 
-  // ラベルが「更新」の送信ボタンがある
-  test("should have submit button labeled as update", async ({ mount }) => {
+  // ラベルが「更新」の送信ボタンが見える
+  test("should allow me to see the submit button labeled as update", async ({ mount }) => {
     const component = await mount(<AdminShrineForm shrine={shrine} />);
     await expect(component.getByRole("button", { name: "更新" })).toBeVisible();
   });

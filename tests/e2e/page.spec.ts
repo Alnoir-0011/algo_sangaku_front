@@ -5,6 +5,7 @@ import {
   HttpResponse,
 } from "@/tests/e2e/fixtures.msw";
 import { setSession } from "../__helpers__/signin";
+import { waitForHydration } from "../__helpers__/hydration";
 import { DEFAULT_ACCESS_TOKEN } from "../__helpers__/test-auth";
 
 const apiUrl = process.env.API_URL;
@@ -220,7 +221,7 @@ test.describe("TopPage", () => {
         });
         await setSession(page);
         await page.goto("/");
-        await page.waitForLoadState("networkidle");
+        await waitForHydration(page.getByRole("button", { name: "サインアウト" }));
         const requestsBeforeClick = serverActionRequests.length;
 
         // window.confirm を false で上書きしてキャンセルをシミュレート
@@ -239,6 +240,7 @@ test.describe("TopPage", () => {
             ),
           )
           .toBe(1);
+        // 「送られないこと」は、キャンセルを無視した場合のリクエストが出きるまで待たないと確認できない
         await page.waitForLoadState("networkidle");
 
         expect(serverActionRequests).toHaveLength(requestsBeforeClick);

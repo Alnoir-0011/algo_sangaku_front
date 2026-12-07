@@ -12,12 +12,14 @@ test.describe("ResponsiveNav", () => {
       const component = await mount(<ResponsiveNav drawerWidth={240} />, {
         hooksConfig: { session: null },
       });
-      const button = component.getByRole("button", { name: "open drawer" });
-      await expect(button).not.toBeVisible();
+      // 非表示の要素は getByRole では見つからないため、存在することは getByLabel で確かめる
+      const button = component.getByLabel("open drawer");
+      await expect(button).toBeAttached();
+      await expect(button).toBeHidden();
     });
 
-    // サイドナビが開いているとき、アプリ名のリンクが見える
-    test("should allow me to see app name link when sidenav is open", async ({ mount }) => {
+    // デスクトップでは、アプリ名のリンクが見える
+    test("should allow me to see app name link on desktop", async ({ mount }) => {
       const component = await mount(<ResponsiveNav drawerWidth={240} />, {
         hooksConfig: { session: null },
       });
@@ -30,7 +32,7 @@ test.describe("ResponsiveNav", () => {
   test.describe("Mobile", () => {
     test.use({ viewport: { width: 430, height: 932 } });
 
-    // 画面上には表示されるがコンポーネントテストで要素を取得できないためexample.spec.tsxに代替のテストを記載
+    // 画面上には表示されるがコンポーネントテストで要素を取得できないためtests/e2e/page.spec.tsに代替のテストを記載
     // ボタンをクリックすると、ドロワーを開ける
     test.skip("should allow me to open drawer when click button", async ({ mount }) => {
       const component = await mount(<ResponsiveNav drawerWidth={240} />, {

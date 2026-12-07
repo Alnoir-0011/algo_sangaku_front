@@ -163,14 +163,10 @@ test.describe("/shrines/[id]/sangakus", () => {
 
       // Assert
       await expect(page.getByRole("heading", { name: "test_title" })).toBeVisible();
-      const signinControl = page
-        .getByRole("link", { name: "サインインして算額を写す", exact: true })
-        .or(
-          page.getByRole("button", {
-            name: "サインインして算額を写す",
-            exact: true,
-          }),
-        );
+      const signinControl = page.getByRole("link", {
+        name: "サインインして算額を写す",
+        exact: true,
+      });
       await expect(signinControl).toHaveCount(1);
       await expect(signinControl).toBeVisible();
       await expect(
@@ -462,7 +458,7 @@ test.describe("/shrines/[id]/sangakus", () => {
     });
 
     // 初期表示で、保存済みの算額が「保存済み」ラベル付きの無効状態で見える
-    test("should allow me to see an already-saved sangaku as disabled with a 保存済み label on initial load", async ({
+    test("should allow me to see an already-saved sangaku as disabled with a saved label on initial load", async ({
       page,
       msw,
     }) => {

@@ -281,13 +281,13 @@ describe("createReorderSangaku", () => {
   });
 
   // correct_position が 0 以下のとき、fetch を呼ばない
-  test("should not call fetch when correct_position is zero or negative", async () => {
+  test.each([0, -1])("should not call fetch when correct_position is %i", async (correctPosition) => {
     // Arrange
     getSessionMock.mockResolvedValue({ accessToken: "token" });
     const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
     const formData = new FormData();
     formData.set("title", "並べ替え問題タイトル");
-    const codeBlocks = [{ content: "puts 1", correct_position: 0 }];
+    const codeBlocks = [{ content: "puts 1", correct_position: correctPosition }];
 
     // Act
     const result = await createReorderSangaku({}, formData, "easy", "説明文", codeBlocks);

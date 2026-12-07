@@ -99,9 +99,7 @@ describe("submitGuestReorderAnswer", () => {
     // Assert
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, options] = fetchMock.mock.calls[0];
-    expect(
-      (url as string).endsWith("/api/v1/public/reorder_sangakus/12/answer"),
-    ).toBe(true);
+    expect(url as string).toMatch(/\/api\/v1\/public\/reorder_sangakus\/12\/answer$/);
     expect(options).toMatchObject({ method: "POST" });
   });
 

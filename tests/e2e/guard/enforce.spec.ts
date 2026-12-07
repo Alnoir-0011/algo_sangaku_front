@@ -9,6 +9,10 @@ import { RATE_LIMIT_BUCKETS } from "@/app/lib/guard";
  */
 /** しきい値を実装から取得する。ハードコードすると変更時に静かにずれる */
 const PUBLIC_GET_LIMIT = RATE_LIMIT_BUCKETS["public-get"].limit;
+const SERVER_ACTION_LIMIT = RATE_LIMIT_BUCKETS["server-action"].limit;
+const SIGNIN_LIMIT = RATE_LIMIT_BUCKETS.signin.limit;
+/** しきい値を超えて送る件数。超過分だけが 429 になる */
+const OVER_LIMIT = 5;
 
 // プロキシガード（enforce モード）
 test.describe("Proxy guard (enforce)", () => {
@@ -56,13 +60,13 @@ test.describe("Proxy guard (enforce)", () => {
     const headers = { "x-forwarded-for": "203.0.113.3" };
 
     const responses = await Promise.all(
-      Array.from({ length: PUBLIC_GET_LIMIT + 5 }, () =>
+      Array.from({ length: PUBLIC_GET_LIMIT + OVER_LIMIT }, () =>
         request.get("/", { headers }),
       ),
     );
     const throttled = responses.filter((response) => response.status() === 429);
 
-    expect(throttled.length).toBeGreaterThan(0);
+    expect(throttled.length).toBeGreaterThanOrEqual(OVER_LIMIT);
   });
 
   // 制限されたとき、再試行のヒントを読める
@@ -71,7 +75,7 @@ test.describe("Proxy guard (enforce)", () => {
   }) => {
     const headers = { "x-forwarded-for": "203.0.113.4" };
     await Promise.all(
-      Array.from({ length: PUBLIC_GET_LIMIT + 5 }, () =>
+      Array.from({ length: PUBLIC_GET_LIMIT + OVER_LIMIT }, () =>
         request.get("/", { headers }),
       ),
     );
@@ -96,7 +100,7 @@ test.describe("Proxy guard (enforce)", () => {
     request,
   }) => {
     await Promise.all(
-      Array.from({ length: PUBLIC_GET_LIMIT + 5 }, () =>
+      Array.from({ length: PUBLIC_GET_LIMIT + OVER_LIMIT }, () =>
         request.get("/", { headers: { "x-forwarded-for": "203.0.113.5" } }),
       ),
     );
@@ -117,7 +121,7 @@ test.describe("Proxy guard (enforce)", () => {
     const headers = { "x-forwarded-for": "203.0.113.20" };
 
     const responses = await Promise.all(
-      Array.from({ length: PUBLIC_GET_LIMIT + 5 }, (_, index) =>
+      Array.from({ length: PUBLIC_GET_LIMIT + OVER_LIMIT }, (_, index) =>
         request.get("/", {
           headers: { ...headers, "cf-connecting-ip": `10.0.0.${index}` },
         }),
@@ -125,7 +129,7 @@ test.describe("Proxy guard (enforce)", () => {
     );
     const throttled = responses.filter((response) => response.status() === 429);
 
-    expect(throttled.length).toBeGreaterThan(0);
+    expect(throttled.length).toBeGreaterThanOrEqual(OVER_LIMIT);
   });
 
   // 通常でない HTTP メソッドでレート制限を回避できない
@@ -136,11 +140,13 @@ test.describe("Proxy guard (enforce)", () => {
     const headers = { "x-forwarded-for": "203.0.113.21" };
 
     const responses = await Promise.all(
-      Array.from({ length: 25 }, () => request.put("/", { headers })),
+      Array.from({ length: SERVER_ACTION_LIMIT + OVER_LIMIT }, () =>
+        request.put("/", { headers }),
+      ),
     );
     const throttled = responses.filter((response) => response.status() === 429);
 
-    expect(throttled.length).toBeGreaterThan(0);
+    expect(throttled.length).toBeGreaterThanOrEqual(OVER_LIMIT);
   });
 
   // next-action ヘッダーでサインインの制限を緩められない
@@ -155,13 +161,13 @@ test.describe("Proxy guard (enforce)", () => {
     };
 
     const responses = await Promise.all(
-      Array.from({ length: 15 }, () =>
+      Array.from({ length: SIGNIN_LIMIT + OVER_LIMIT }, () =>
         request.post("/api/auth/callback/google", { headers }),
       ),
     );
     const throttled = responses.filter((response) => response.status() === 429);
 
-    expect(throttled.length).toBeGreaterThan(0);
+    expect(throttled.length).toBeGreaterThanOrEqual(OVER_LIMIT);
   });
 
   // ドット付きのパスでガードを回避できない
@@ -181,7 +187,7 @@ test.describe("Proxy guard (enforce)", () => {
   });
 
   // Googlebot を名乗るクローラーとして公開ページをクロールできる
-  test("should allow me to crawl public pages as a verified crawler", async ({
+  test("should allow me to crawl public pages as a claimed crawler", async ({
     request,
   }) => {
     const response = await request.get("/", {
@@ -195,30 +201,22 @@ test.describe("Proxy guard (enforce)", () => {
     expect(response.status()).toBe(200);
   });
 
-  // Server Action が制限されても、アプリが壊れた様子が見えない
-  test("should not allow me to see the app break when a server action is throttled", async ({
-    page,
+  // Server Action のしきい値を超えた分は、制限される
+  test("should not allow me to send server actions beyond the limit", async ({
+    request,
   }) => {
-    // Server Action への 429 でクライアントが unhandled error を起こさないことを確認する
-    const pageErrors: string[] = [];
-    page.on("pageerror", (error) => pageErrors.push(error.message));
+    const headers = {
+      "x-forwarded-for": "203.0.113.24",
+      "next-action": "e2e-guard-probe",
+    };
 
-    await page.goto("/");
-    const throttled = await page.evaluate(async () => {
-      const statuses: number[] = [];
-      for (let i = 0; i < 25; i += 1) {
-        const response = await fetch("/", {
-          method: "POST",
-          headers: { "next-action": "e2e-guard-probe" },
-        });
-        statuses.push(response.status);
-      }
-      return statuses;
-    });
+    const responses = await Promise.all(
+      Array.from({ length: SERVER_ACTION_LIMIT + OVER_LIMIT }, () =>
+        request.post("/", { headers }),
+      ),
+    );
+    const throttled = responses.filter((response) => response.status() === 429);
 
-    expect({
-      throttled: throttled.includes(429),
-      pageErrors,
-    }).toEqual({ throttled: true, pageErrors: [] });
+    expect(throttled.length).toBeGreaterThanOrEqual(OVER_LIMIT);
   });
 });

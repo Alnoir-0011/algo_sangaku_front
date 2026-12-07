@@ -1,5 +1,6 @@
 import { test, expect } from "@/tests/e2e/fixtures";
 import { setSession } from "../../__helpers__/signin";
+import { waitForHydration } from "../../__helpers__/hydration";
 
 // /signin ページ
 test.describe("/signin", () => {
@@ -47,7 +48,12 @@ test.describe("/signin", () => {
       page,
     }) => {
       await page.goto("/shrines?searchType=Map");
-      await page.getByRole("button", { name: "サインイン", exact: true }).click();
+      const signinButton = page.getByRole("button", {
+        name: "サインイン",
+        exact: true,
+      });
+      await waitForHydration(signinButton);
+      await signinButton.click();
 
       await expect(page).toHaveURL(
         "/signin?callbackUrl=%2Fshrines%3FsearchType%3DMap",
@@ -55,7 +61,7 @@ test.describe("/signin", () => {
     });
 
     // サインインページでサインインボタンを押しても、開いていたページが失われない
-    test("should not allow the page I was on to be lost when I press it on the sign-in page", async ({
+    test("should not allow me to lose the page I was on when I press it on the sign-in page", async ({
       page,
     }) => {
       const navigations: string[] = [];
@@ -64,10 +70,15 @@ test.describe("/signin", () => {
       });
       await page.goto("/signin?callbackUrl=%2Fshrines%3FsearchType%3DMap");
       // ハイドレーション前のクリックは、何も起こさず、このテストを空振りさせる
-      await page.waitForLoadState("networkidle");
+      const signinButton = page.getByRole("button", {
+        name: "サインイン",
+        exact: true,
+      });
+      await waitForHydration(signinButton);
       const navigationsBeforeClick = navigations.length;
 
-      await page.getByRole("button", { name: "サインイン", exact: true }).click();
+      await signinButton.click();
+      // 「遷移しないこと」は、遷移が起きるならその通信が出きるまで待たないと確認できない
       await page.waitForLoadState("networkidle");
 
       expect(navigations.length).toBe(navigationsBeforeClick);

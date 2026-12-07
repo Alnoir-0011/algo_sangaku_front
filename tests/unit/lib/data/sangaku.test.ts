@@ -126,7 +126,7 @@ describe("fetchUserSangaku", () => {
 
     // Assert
     const calledUrl = fetchMock.mock.calls[0][0] as string;
-    expect(calledUrl.endsWith("/api/v1/user/sangakus/1")).toBe(true);
+    expect(calledUrl).toMatch(/\/api\/v1\/user\/sangakus\/1$/);
   });
 
   // id にパストラバーサルの文字が含まれるとき、fetch を呼ばない
@@ -160,7 +160,7 @@ describe("fetchSavedSangaku", () => {
 
     // Assert
     const calledUrl = fetchMock.mock.calls[0][0] as string;
-    expect(calledUrl.includes("/api/v1/user/saved_sangakus/1")).toBe(true);
+    expect(calledUrl).toContain("/api/v1/user/saved_sangakus/1");
   });
 
   // id にパストラバーサルの文字が含まれるとき、fetch を呼ばない
@@ -194,7 +194,7 @@ describe("fetchUserSangakuResult", () => {
 
     // Assert
     const calledUrl = fetchMock.mock.calls[0][0] as string;
-    expect(calledUrl.includes("/api/v1/user/sangakus/1/result")).toBe(true);
+    expect(calledUrl).toContain("/api/v1/user/sangakus/1/result");
   });
 
   // id にパストラバーサルの文字が含まれるとき、fetch を呼ばない
@@ -567,7 +567,7 @@ describe("fetchPublicReorderSangaku", () => {
 
     // Assert
     const calledUrl = fetchMock.mock.calls[0][0] as string;
-    expect(calledUrl.endsWith("/api/v1/public/reorder_sangakus/1")).toBe(true);
+    expect(calledUrl).toMatch(/\/api\/v1\/public\/reorder_sangakus\/1$/);
   });
 
   // サインイン中でも、公開 API には ApiKey を送らない。session が token を持つ状態で確かめる
@@ -679,11 +679,9 @@ describe("fetchRepresentativeReorderSangaku", () => {
 
     // Assert
     const calledUrl = fetchMock.mock.calls[0][0] as string;
-    expect(
-      calledUrl.endsWith(
-        "/api/v1/public/shrines/1/representative_reorder_sangaku",
-      ),
-    ).toBe(true);
+    expect(calledUrl).toMatch(
+      /\/api\/v1\/public\/shrines\/1\/representative_reorder_sangaku$/,
+    );
   });
 
   // サインイン中でも、公開 API には ApiKey を送らない。session が token を持つ状態で確かめる
