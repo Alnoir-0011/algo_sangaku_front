@@ -145,7 +145,7 @@ test.describe("/user/sangakus/[id]/edit", () => {
     // back issue #365: 編集画面を開いた後、保存前に別タブ等で奉納された場合、
     // 保存時に back から 403 が返る。編集画面に留まらず一覧へ戻し、理由を伝える
     // 算額が奉納済みになったため保存が 403 を返したとき、理由付きで一覧へリダイレクトされる
-    test("should redirect me to the list with a reason when saving returns 403 because the sangaku became dedicated", async ({
+    test("should allow me to see the list with a reason when saving returns 403 because the sangaku became dedicated", async ({
       page,
       msw,
     }) => {
@@ -392,8 +392,10 @@ test.describe("/user/sangakus/[id]/edit", () => {
 
     // 保存前に難易度を変更できる
     test("should allow me to change difficulty before saving", async ({ page, msw }) => {
+      let capturedBody: unknown;
       msw.use(
-        http.patch(`${apiUrl}/api/v1/user/code_sangakus/1`, () => {
+        http.patch(`${apiUrl}/api/v1/user/code_sangakus/1`, async ({ request }) => {
+          capturedBody = await request.json();
           return HttpResponse.json({
             data: {
               id: "1",
@@ -425,6 +427,8 @@ test.describe("/user/sangakus/[id]/edit", () => {
       const flash = page.getByTestId('flash-message');
       await expect(flash).toBeVisible({ timeout: 10_000 });
       await expect(flash).toContainText("算額を更新しました");
+      const body = capturedBody as { sangaku?: { difficulty?: string } };
+      expect(body.sangaku?.difficulty).toBe("easy");
     });
 
     // 更新に失敗したとき、バリデーションエラーが見える
@@ -564,6 +568,9 @@ test.describe("/user/sangakus/[id]/edit", () => {
 
       const longDescription = "あ".repeat(2001);
       await page.getByLabel("問題文").fill(longDescription);
+      // WebKit では fill() 後に React の onChange が発火しない場合があるため
+      // 実際のキー入力で確実にトリガーする（2002文字になるが > 2000 の条件は変わらない）
+      await page.keyboard.type("あ");
       await expect(
         page.getByText("問題文は2000文字以内で入力してください"),
       ).toBeVisible({ timeout: 5_000 });
@@ -624,6 +631,8 @@ test.describe("/user/sangakus/[id]/edit", () => {
       await setSession(page);
       await page.goto("/user/sangakus/1/edit");
 
+      // 残りの回数が読み込まれてから確認する。読み込み前の無効と区別するため
+      await expect(page.getByText(/本日の残り生成回数: 0 \/ 5/)).toBeVisible();
       // 初期値（"test_description"）が入っていてもボタンはdisabledのまま
       const generateButton = page.getByRole("button", { name: "問題文からコードを生成" });
       await expect(generateButton).toBeDisabled();
@@ -773,9 +782,7 @@ test.describe("/user/sangakus/[id]/edit", () => {
       await page.getByRole("button", { name: "保存する" }).click();
 
       // Assert
-      // 非同期の PATCH リクエスト到達を待つためのポーリング。実際の内容検証は直後の toEqual で行う
-      await expect.poll(() => capturedBody).not.toBeUndefined();
-      expect(capturedBody).toEqual({
+      await expect.poll(() => capturedBody).toEqual({
         sangaku: { title: "reorder_title", description: "reorder_description", difficulty: "easy" },
         code_blocks: [
           { content: "puts 1", correct_position: 1 },
@@ -853,9 +860,7 @@ test.describe("/user/sangakus/[id]/edit", () => {
       await page.getByRole("button", { name: "保存する" }).click();
 
       // Assert
-      // 非同期の PATCH リクエスト到達を待つためのポーリング。実際の内容検証は直後の toEqual で行う
-      await expect.poll(() => capturedBody).not.toBeUndefined();
-      expect(capturedBody).toEqual({
+      await expect.poll(() => capturedBody).toEqual({
         sangaku: { title: "reorder_title", description: "reorder_description", difficulty: "easy" },
         code_blocks: [
           { content: "puts 1", correct_position: 1 },

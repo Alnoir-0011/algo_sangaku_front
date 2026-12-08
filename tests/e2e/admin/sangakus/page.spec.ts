@@ -1,4 +1,5 @@
 import { setSession, setAdminSession } from "@/tests/__helpers__/signin";
+import { waitForHydration } from "@/tests/__helpers__/hydration";
 import {
   test,
   expect,
@@ -104,7 +105,7 @@ test.describe("/admin/sangakus", () => {
     });
 
     // 算額が未奉納のとき、未奉納 のラベルが見える
-    test("should allow me to see 未奉納 label when sangaku is not dedicated", async ({ page }) => {
+    test("should allow me to see the undedicated label when sangaku is not dedicated", async ({ page }) => {
       await expect(page.getByText("未奉納", { exact: true })).toBeVisible();
     });
 
@@ -133,12 +134,29 @@ test.describe("/admin/sangakus", () => {
     test("should not allow me to delete sangaku when cancelled", async ({
       page,
     }) => {
+      // ページの表示時にも別の Server Action が走るため、通信が落ち着いてから数え始める
+      const deleteButton = page.getByRole("button", { name: "削除" }).first();
+      await waitForHydration(deleteButton);
+      await page.waitForLoadState("networkidle");
+      // Server Action は、next-action ヘッダー付きの POST で呼ばれる
+      const serverActionRequests: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() === "POST" && request.headers()["next-action"]) {
+          serverActionRequests.push(request.url());
+        }
+      });
+      let confirmShown = false;
       page.once("dialog", async (dialog) => {
+        confirmShown = true;
         await dialog.dismiss();
       });
-      await page.getByRole("button", { name: "削除" }).first().click();
+      await deleteButton.click();
+      await expect.poll(() => confirmShown).toBe(true);
+      // 「送られないこと」は、キャンセルを無視した場合のリクエストが出きるまで待たないと確認できない
+      await page.waitForLoadState("networkidle");
+
+      expect(serverActionRequests).toHaveLength(0);
       await expect(page.getByText("管理算額テスト")).toBeVisible();
-      await expect(page.getByText("算額を削除しました")).not.toBeVisible({ timeout: 3_000 });
     });
   });
 });

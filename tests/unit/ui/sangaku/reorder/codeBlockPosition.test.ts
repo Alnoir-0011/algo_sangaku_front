@@ -42,12 +42,12 @@ describe("assignCorrectPositions", () => {
     expect(result).toEqual([]);
   });
 
-  // 唯一のダミーブロックの後に正解ブロックが続くとき、位置 1 を割り当てる
-  test("should assign position 1 when the only block is a dummy followed by a correct block", () => {
-    const blocks = [block(true), block(false)];
+  // 末尾がダミーブロックのとき、末尾に null を割り当てる
+  test("should assign null to the last position when the last block is a dummy block", () => {
+    const blocks = [block(false), block(true)];
 
     const result = assignCorrectPositions(blocks);
 
-    expect(result).toEqual([null, 1]);
+    expect(result).toEqual([1, null]);
   });
 });

@@ -113,12 +113,10 @@ test.describe("/play/reorder/[id]", () => {
       const unusedBlocksArea = page.getByTestId("unused-blocks-area");
       await expect(unusedBlocksArea.getByTestId("block-item")).toHaveCount(3);
 
-      const displayed = await unusedBlocksArea
-        .getByText(/^puts \d$/)
-        .allTextContents();
+      const displayed = unusedBlocksArea.getByText(/^puts \d$/);
 
-      expect(displayed).toHaveLength(3);
-      expect(displayed).not.toEqual(["puts 1", "puts 2", "puts 3"]);
+      await expect(displayed).toHaveCount(3);
+      await expect(displayed).not.toHaveText(["puts 1", "puts 2", "puts 3"]);
     });
 
     // サインインせずに解答を送信すると、正解の結果とサインインリンクが同じページに見える
@@ -150,7 +148,7 @@ test.describe("/play/reorder/[id]", () => {
     });
 
     // ゲストとして正解した後にサインインリンクをクリックすると、サインインページへ遷移できる
-    test("should allow me to go to the signin page when clicking the signin link after answering as a guest", async ({
+    test("should allow me to go to the signin page when clicking the signin link after answering correctly as a guest", async ({
       page,
     }) => {
       // Arrange
@@ -173,7 +171,7 @@ test.describe("/play/reorder/[id]", () => {
     });
 
     // ゲストとして正解した後、神社の算額一覧ページへの callbackUrl 付きサインインリンクが見える
-    test("should allow me to see the signin link with a callbackUrl to the shrine's sangakus page after answering as a guest", async ({
+    test("should allow me to see the signin link with a callbackUrl to the shrine's sangakus page after answering correctly as a guest", async ({
       page,
     }) => {
       // Arrange
@@ -188,11 +186,11 @@ test.describe("/play/reorder/[id]", () => {
       });
       await expect(signinLink).toBeVisible();
 
-      // Act
-      const href = await signinLink.getAttribute("href");
-
       // Assert
-      expect(href).toBe("/signin?callbackUrl=%2Fshrines%2F1%2Fsangakus");
+      await expect(signinLink).toHaveAttribute(
+        "href",
+        "/signin?callbackUrl=%2Fshrines%2F1%2Fsangakus",
+      );
     });
 
     // 算額が神社に紐付いていないとき
@@ -238,7 +236,7 @@ test.describe("/play/reorder/[id]", () => {
       });
 
       // 算額が神社に紐付いていないとき、ゲストとして正解した後に callbackUrl なしのサインインリンクが見える
-      test("should allow me to see the signin link without a callbackUrl after answering as a guest when the sangaku is not linked to any shrine", async ({
+      test("should allow me to see the signin link without a callbackUrl after answering correctly as a guest when the sangaku is not linked to any shrine", async ({
         page,
       }) => {
         // Arrange
@@ -256,11 +254,8 @@ test.describe("/play/reorder/[id]", () => {
         });
         await expect(signinLink).toBeVisible();
 
-        // Act
-        const href = await signinLink.getAttribute("href");
-
         // Assert
-        expect(href).toBe("/signin");
+        await expect(signinLink).toHaveAttribute("href", "/signin");
       });
     });
 
@@ -495,20 +490,22 @@ test.describe("/play/reorder/[id]", () => {
 
       // Assert
       // main の内容領域の底（padding-bottom を除く）と、子要素の bottom の最大値の差
-      const gap = await page.evaluate(() => {
-        const main = document.querySelector("main");
-        if (!main) throw new Error("main element not found");
-        const mainBottom =
-          main.getBoundingClientRect().bottom -
-          parseFloat(getComputedStyle(main).paddingBottom);
-        const childrenBottom = Math.max(
-          ...Array.from(main.children).map(
-            (child) => child.getBoundingClientRect().bottom,
-          ),
-        );
-        return mainBottom - childrenBottom;
-      });
-      expect(gap).toBeLessThanOrEqual(1);
+      const measureGap = () =>
+        page.evaluate(() => {
+          const main = document.querySelector("main");
+          if (!main) throw new Error("main element not found");
+          const mainBottom =
+            main.getBoundingClientRect().bottom -
+            parseFloat(getComputedStyle(main).paddingBottom);
+          const childrenBottom = Math.max(
+            ...Array.from(main.children).map(
+              (child) => child.getBoundingClientRect().bottom,
+            ),
+          );
+          return mainBottom - childrenBottom;
+        });
+      // 正解の表示直後はレイアウトが落ち着く前に測ることがあるため、収まるまで待つ
+      await expect.poll(measureGap).toBeLessThanOrEqual(1);
     });
   });
 });

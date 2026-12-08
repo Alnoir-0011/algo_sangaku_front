@@ -1,4 +1,5 @@
 import { setSession } from "@/tests/__helpers__/signin";
+import { waitForHydration } from "@/tests/__helpers__/hydration";
 import {
   test,
   expect,
@@ -147,7 +148,7 @@ test.describe("/saved_sangakus", () => {
     });
 
     // 保存した算額の kind が reorder のとき、「並べ替え」の kind バッジが見える
-    test("should allow me to see 並べ替え kind badge when a saved sangaku has kind reorder", async ({
+    test("should allow me to see the reorder kind badge when a saved sangaku has kind reorder", async ({
       page,
       msw,
     }) => {
@@ -333,6 +334,7 @@ test.describe("/saved_sangakus", () => {
       await page.goto("/saved_sangakus");
 
       const searchInput = page.getByPlaceholder("タイトルで探す");
+      await waitForHydration(searchInput);
       await searchInput.pressSequentially("検索文字");
       await expect(page).toHaveURL(/query=%E6%A4%9C%E7%B4%A2%E6%96%87%E5%AD%97/, {
         timeout: 10_000,

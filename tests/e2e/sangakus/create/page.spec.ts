@@ -32,7 +32,7 @@ test.describe("/sangakus/create", () => {
       await page.goto("/sangakus/create");
       await expect(page).toHaveURL("/signin");
       await page.reload();
-      const drawer = page.locator("nav");
+      const drawer = page.getByRole("navigation");
       const link = drawer.getByRole("button", { name: "サインイン" });
       await expect(link).toBeVisible();
     });
@@ -314,7 +314,7 @@ test.describe("/sangakus/create", () => {
     });
 
     // API が不正な形式の errors フィールドを返しても、クラッシュせずに汎用エラーが見える
-    test("should not crash and show a generic error when the API returns a malformed errors field", async ({
+    test("should allow me to see a generic error without a crash when the API returns a malformed errors field", async ({
       page,
       msw,
     }) => {
@@ -601,8 +601,7 @@ test.describe("/sangakus/create", () => {
       await expect(page.getByTestId("reorder-check-page-modal")).toBeVisible();
       await page.getByRole("button", { name: "保存する" }).click();
 
-      await expect.poll(() => capturedBody).toBeTruthy();
-      expect(capturedBody).toEqual({
+      await expect.poll(() => capturedBody).toEqual({
         sangaku: { title: "test_title", description: "test_description", difficulty: "normal" },
         code_blocks: [
           { content: "puts 1", correct_position: 1 },
@@ -724,12 +723,12 @@ test.describe("/sangakus/create", () => {
       await setSession(page);
       await page.goto("/sangakus/create?kind=code");
 
+      // 残りの回数が読み込まれてから確認する。読み込み前の無効と区別するため
+      await expect(page.getByText(/本日の残り生成回数: 0 \/ 5/)).toBeVisible();
+      await waitForHydration(page.getByLabel("問題文"));
       await page.getByLabel("問題文").fill("問題文を入力");
       const generateButton = page.getByRole("button", { name: "問題文からコードを生成" });
       await expect(generateButton).toBeDisabled();
-
-      const usageIndicator = page.getByText(/本日の残り生成回数: 0 \/ 5/);
-      await expect(usageIndicator).toBeVisible();
     });
   });
 });

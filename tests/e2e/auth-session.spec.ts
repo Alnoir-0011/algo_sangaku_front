@@ -1,5 +1,5 @@
 import { test, expect } from "@/tests/e2e/fixtures";
-import type { APIResponse } from "@playwright/test";
+import type { APIResponse, Page } from "@playwright/test";
 import { setSession } from "../__helpers__/signin";
 import { DEFAULT_ACCESS_TOKEN } from "../__helpers__/test-auth";
 
@@ -18,6 +18,14 @@ const authCookieReissues = (response: APIResponse) =>
     .map(([cookieName]) => cookieName);
 
 const NOT_FOUND = { message: "Not found" };
+
+// Cookie が効いていないと、「再発行されない」「露出しない」の確認が、サインアウト状態で空振りする
+const expectSignedIn = async (page: Page) => {
+  const response = await page.request.get("/api/auth/get-session");
+  expect((await response.json()).user).toMatchObject({
+    nickname: "test_nickname",
+  });
+};
 
 // セッション cookie
 test.describe("Session cookie", () => {
@@ -42,6 +50,7 @@ test.describe("Session cookie", () => {
     test("should not allow me to have my session cookie re-issued by a page response", async ({
       page,
     }) => {
+      await expectSignedIn(page);
       const response = await page.request.get("/");
 
       expect(response.status()).toBe(200);
@@ -52,6 +61,7 @@ test.describe("Session cookie", () => {
     test("should not allow me to have my session cookie re-issued by an RSC response", async ({
       page,
     }) => {
+      await expectSignedIn(page);
       const response = await page.request.get("/shrines?_rsc=rsc", {
         headers: { RSC: "1" },
       });
@@ -67,27 +77,32 @@ test.describe("Session cookie", () => {
       const response = await page.request.get("/api/auth/get-session");
 
       expect(response.status()).toBe(200);
+      expect((await response.json()).user).toMatchObject({ nickname: "test_nickname" });
       expect(authCookieReissues(response)).toEqual([]);
     });
 
     // セッション確認で、アクセストークンがブラウザに露出しない
-    test("should not allow my access token to be exposed to the browser by the session check", async ({
+    test("should not allow me to have my access token exposed to the browser by the session check", async ({
       page,
     }) => {
       const response = await page.request.get("/api/auth/get-session");
 
       expect(response.status()).toBe(200);
-      expect(await response.text()).not.toContain(DEFAULT_ACCESS_TOKEN);
+      const body = await response.text();
+      expect(JSON.parse(body).user).toMatchObject({ nickname: "test_nickname" });
+      expect(body).not.toContain(DEFAULT_ACCESS_TOKEN);
     });
 
     // ページで、アクセストークンがブラウザに露出しない
-    test("should not allow my access token to be exposed to the browser by a page", async ({
+    test("should not allow me to have my access token exposed to the browser by a page", async ({
       page,
     }) => {
+      await expectSignedIn(page);
       const response = await page.request.get("/");
 
       expect(response.status()).toBe(200);
-      expect(await response.text()).not.toContain(DEFAULT_ACCESS_TOKEN);
+      const body = await response.text();
+      expect(body).not.toContain(DEFAULT_ACCESS_TOKEN);
     });
 
     // API 経由でセッションを更新できない

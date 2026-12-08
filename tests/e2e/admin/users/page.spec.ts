@@ -123,14 +123,12 @@ test.describe("/admin/users", () => {
       await expect(editLinks.first()).toBeVisible();
     });
 
-    // RED: AdminUserRow に created_at カラムが存在しない（page.tsx のテーブルに登録日時列・AdminUserSortHeader が未実装）
     // ユーザー一覧で created_at が YYYY/MM/DD 形式で見える
     test("should allow me to see created_at formatted as YYYY/MM/DD in the user list", async ({ page }) => {
       await expect(page.getByText("2026/01/01")).toBeVisible({ timeout: 10_000 });
       await expect(page.getByText("2026/01/02")).toBeVisible();
     });
 
-    // RED: AdminUserRow に created_at カラムが存在しない（AdminUserSortHeader が未実装）
     // ソート未指定で created_at のソートヘッダーをクリックしたとき、URL が ?sort=asc に変わって見える
     test("should allow me to see URL changed to ?sort=asc when clicking the created_at sort header with no current sort", async ({ page }) => {
       // Arrange: beforeEach で /admin/users に遷移済み（sort パラメータなし）
@@ -140,7 +138,6 @@ test.describe("/admin/users", () => {
       await expect(page).toHaveURL(/[?&]sort=asc/);
     });
 
-    // RED: AdminUserRow に created_at カラムが存在しない（AdminUserSortHeader が未実装）
     // sort=asc の状態で created_at のソートヘッダーをクリックしたとき、desc に切り替えられる
     test("should allow me to toggle sort to desc when clicking the created_at sort header with sort=asc", async ({ page }) => {
       // Arrange
@@ -151,7 +148,6 @@ test.describe("/admin/users", () => {
       await expect(page).toHaveURL(/[?&]sort=desc/);
     });
 
-    // RED: AdminUserSearchForm が未実装（検索フォームが存在しない）
     // ユーザーページに検索フォームが見える
     test("should allow me to see search form on the users page", async ({ page }) => {
       // Arrange: beforeEach で /admin/users に遷移済み
@@ -160,7 +156,6 @@ test.describe("/admin/users", () => {
       await expect(page.getByPlaceholder("ユーザーを検索")).toBeVisible({ timeout: 10_000 });
     });
 
-    // RED: AdminUserSearchForm が未実装（URL への query パラメータ反映が未実装）
     // 検索フォームに入力したとき、URL にクエリパラメータが見える
     test("should allow me to see query param in URL when typing in search form", async ({ page }) => {
       // Arrange: beforeEach で /admin/users に遷移済み
@@ -172,7 +167,6 @@ test.describe("/admin/users", () => {
       await expect(page).toHaveURL(/[?&]query=Admin/, { timeout: 5_000 });
     });
 
-    // RED: AdminUserSearchForm が未実装（sort パラメータを保持したまま query を反映する機能が未実装）
     // ソート後に検索フォームに入力したとき、sort パラメータが保持される
     test("should allow me to preserve sort param when typing in search form after sorting", async ({ page }) => {
       // Arrange
@@ -186,7 +180,6 @@ test.describe("/admin/users", () => {
       await expect(page).toHaveURL(/[?&]query=Admin/);
     });
 
-    // RED: AdminUserSearchForm が未実装（query パラメータを保持したままソートヘッダーをクリックする機能が未実装）
     // 検索後にソートヘッダーをクリックしたとき、クエリパラメータが保持される
     test("should allow me to preserve query param when clicking sort header after searching", async ({ page }) => {
       // Arrange

@@ -34,16 +34,15 @@ const reorderAnswerWithNullSource: Answer = {
 
 // SourceResult コンポーネント
 test.describe("SourceResult", () => {
-  // 解答が正解のとき、見出しに「察」を含む結果が見える
+  // 解答が正解のとき、見出しに「明察」が見える
   test("should allow me to see 明察 when answer is correct", async ({ mount }) => {
-    // モックが "correct" を返すため isCorrect() が呼ばれて true になる
     const component = await mount(<SourceResult answer={correctAnswer} />);
     const heading = component.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible({ timeout: 5000 });
-    await expect(heading).toContainText("察");
+    await expect(heading).toHaveText("明察");
   });
 
-  // 解答が reorder 形式で source が null のとき、見出しに「察」を含む結果が見える
+  // 解答が reorder 形式で source が null のとき、見出しに「明察」が見える
   test("should allow me to see 明察 when answer is a reorder kind with a null source", async ({
     mount,
   }) => {
@@ -52,6 +51,18 @@ test.describe("SourceResult", () => {
     );
     const heading = component.getByRole("heading", { level: 1 });
     await expect(heading).toBeVisible({ timeout: 5000 });
-    await expect(heading).toContainText("察");
+    await expect(heading).toHaveText("明察");
+  });
+
+  // 解答が不正解のとき、見出しに「誤謬」が見える
+  test("should allow me to see 誤謬 when answer is incorrect", async ({ mount }) => {
+    const incorrectAnswer: Answer = {
+      ...correctAnswer,
+      attributes: { ...correctAnswer.attributes, status: "incorrect" },
+    };
+    const component = await mount(<SourceResult answer={incorrectAnswer} />);
+    const heading = component.getByRole("heading", { level: 1 });
+    await expect(heading).toBeVisible({ timeout: 5000 });
+    await expect(heading).toHaveText("誤謬");
   });
 });

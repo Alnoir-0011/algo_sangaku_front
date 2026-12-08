@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/experimental-ct-react";
+import { describe, test, expect } from "vitest";
 import {
   createMemoryLimiter,
   createLimiter,
@@ -11,9 +11,9 @@ const NOW = 1_700_000_000_000;
 const WINDOW_MS = 60_000;
 
 // createMemoryLimiter（メモリ上のレート制限）
-test.describe("createMemoryLimiter", () => {
+describe("createMemoryLimiter", () => {
   // しきい値以内のリクエストを通せる
-  test("should allow me to pass a request that is within the threshold", async () => {
+  test("should pass a request that is within the threshold", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 3, windowMs: WINDOW_MS });
 
@@ -25,7 +25,7 @@ test.describe("createMemoryLimiter", () => {
   });
 
   // リクエストごとに、残り回数が減っていくのが見える
-  test("should allow me to see the remaining count decrease on each request", async () => {
+  test("should see the remaining count decrease on each request", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 3, windowMs: WINDOW_MS });
     const key = "guard:public-get:ip:198.51.100.20";
@@ -39,7 +39,7 @@ test.describe("createMemoryLimiter", () => {
   });
 
   // ウィンドウ内で、しきい値を超えられない
-  test("should not allow me to exceed the threshold within the window", async () => {
+  test("should not exceed the threshold within the window", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 2, windowMs: WINDOW_MS });
     const key = "guard:signin:ip:198.51.100.20";
@@ -54,7 +54,7 @@ test.describe("createMemoryLimiter", () => {
   });
 
   // ウィンドウが過ぎると、再びリクエストを送れる
-  test("should allow me to send a request again once the window has passed", async () => {
+  test("should send a request again once the window has passed", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 1, windowMs: WINDOW_MS });
     const key = "guard:signin:ip:198.51.100.20";
@@ -69,7 +69,7 @@ test.describe("createMemoryLimiter", () => {
   });
 
   // キーごとのカウンターを、独立に保てる
-  test("should allow me to keep the counters of different keys independent", async () => {
+  test("should keep the counters of different keys independent", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 1, windowMs: WINDOW_MS });
     await limiter.limit("guard:public-get:ip:198.51.100.20", NOW);
@@ -82,7 +82,7 @@ test.describe("createMemoryLimiter", () => {
   });
 
   // 設定された上限と、リセット時刻を読める
-  test("should allow me to read the configured limit and the reset timestamp", async () => {
+  test("should read the configured limit and the reset timestamp", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 20, windowMs: WINDOW_MS });
 
@@ -98,9 +98,9 @@ test.describe("createMemoryLimiter", () => {
 });
 
 // createLimiter（レート制限の生成）
-test.describe("createLimiter", () => {
+describe("createLimiter", () => {
   // upstash が未設定のとき、メモリ上のレート制限にフォールバックできる
-  test("should allow me to fall back to the in-memory limiter when upstash is not configured", async () => {
+  test("should fall back to the in-memory limiter when upstash is not configured", async () => {
     // Arrange
     const limiter = createLimiter({
       url: undefined,
@@ -120,9 +120,9 @@ test.describe("createLimiter", () => {
 });
 
 // withMemoryFallback（メモリへのフォールバック）
-test.describe("withMemoryFallback", () => {
+describe("withMemoryFallback", () => {
   // ストアが正常な間は、プライマリのストアを使える
-  test("should allow me to use the primary store while it is healthy", async () => {
+  test("should use the primary store while it is healthy", async () => {
     // Arrange
     const primary = createMemoryLimiter({ limit: 5, windowMs: WINDOW_MS });
     const limiter = withMemoryFallback(primary, { limit: 1, windowMs: WINDOW_MS });
@@ -138,7 +138,7 @@ test.describe("withMemoryFallback", () => {
   });
 
   // ストアが枯渇したとき、レート制限を逃れられない
-  test("should not allow me to escape the rate limit when the store is exhausted", async () => {
+  test("should not escape the rate limit when the store is exhausted", async () => {
     // Arrange
     // Upstash の無料枠を使い切ると以降は全部エラーになる。素通しにすると
     // 月末にレート制限が消えてしまうため、粗くても数え続ける
@@ -160,7 +160,7 @@ test.describe("withMemoryFallback", () => {
   });
 
   // カウンターがメモリ上のストアに縮退したのが見える
-  test("should allow me to see that the counter degraded to the in-memory store", async () => {
+  test("should see that the counter degraded to the in-memory store", async () => {
     // Arrange
     const broken: Limiter = {
       limit: () => Promise.reject(new Error("unreachable")),
@@ -179,7 +179,7 @@ test.describe("withMemoryFallback", () => {
   });
 
   // プライマリのストアが回復したら、そちらに戻れる
-  test("should allow me to go back to the primary store once it recovers", async () => {
+  test("should go back to the primary store once it recovers", async () => {
     // Arrange
     let failing = true;
     const flaky: Limiter = {
@@ -209,7 +209,7 @@ test.describe("withMemoryFallback", () => {
   });
 
   // フォールバックのカウンターを、キーごとに分けて保てる
-  test("should allow me to keep the fallback counters separate per key", async () => {
+  test("should keep the fallback counters separate per key", async () => {
     // Arrange
     const broken: Limiter = {
       limit: () => Promise.reject(new Error("unreachable")),
@@ -225,9 +225,9 @@ test.describe("withMemoryFallback", () => {
   });
 });
 
-test.describe("createMemoryLimiter の追い出し", () => {
+describe("createMemoryLimiter の追い出し", () => {
   // 新しいキーを大量に送り込んでも、有効なカウンターをリセットできない
-  test("should not allow me to reset an active counter by flooding new keys", async () => {
+  test("should not reset an active counter by flooding new keys", async () => {
     // Arrange
     // Map#set は既存キーの挿入位置を変えないため、delete してから set し直さないと
     // 「最初に観測したキー」から追い出される。アクセスされ続けているキーほど
@@ -260,9 +260,9 @@ test.describe("createMemoryLimiter の追い出し", () => {
 });
 
 // checkLimit（レート制限の判定）
-test.describe("checkLimit", () => {
+describe("checkLimit", () => {
   // ストアが例外を投げても、リクエストを受け付け続けられる
-  test("should allow me to keep serving requests when the store throws", async () => {
+  test("should keep serving requests when the store throws", async () => {
     // Arrange
     const brokenLimiter = {
       limit: () => Promise.reject(new Error("upstash unreachable")),
@@ -279,7 +279,7 @@ test.describe("checkLimit", () => {
   });
 
   // ストアが正常なとき、ストアの結果が得られる
-  test("should allow me to get the store result when the store is healthy", async () => {
+  test("should get the store result when the store is healthy", async () => {
     // Arrange
     const limiter = createMemoryLimiter({ limit: 1, windowMs: WINDOW_MS });
     const key = "guard:signin:ip:198.51.100.20";

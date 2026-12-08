@@ -78,9 +78,7 @@ describe("createAnswer", () => {
     // Assert
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, options] = fetchMock.mock.calls[0];
-    expect(
-      (url as string).endsWith("/api/v1/user/saved_sangakus/1/answer"),
-    ).toBe(true);
+    expect(url as string).toMatch(/\/api\/v1\/user\/saved_sangakus\/1\/answer$/);
     expect(options).toMatchObject({ method: "POST" });
   });
 

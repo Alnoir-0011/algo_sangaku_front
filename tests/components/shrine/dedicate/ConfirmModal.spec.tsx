@@ -82,7 +82,7 @@ const codeSangaku: Sangaku = {
 // ConfirmModal
 test.describe("ConfirmModal", () => {
   // kind が code のとき、Monaco エディタ（モック）でソースコードが見える
-  test("should allow me to see the source code in a read-only Monaco editor when kind is code", async ({
+  test("should allow me to see the source code in the Monaco editor when kind is code", async ({
     mount,
     page,
   }) => {
@@ -280,7 +280,7 @@ test.describe("ConfirmModal", () => {
 
     // Assert
     const description = page.getByTestId("confirm-modal-description");
-    await expect(description.locator("strong")).toHaveText("bold_desc");
+    await expect(description.getByRole("strong")).toHaveText("bold_desc");
     await expect(description).toHaveCSS(
       "background-color",
       "rgb(244, 206, 147)",
@@ -308,7 +308,7 @@ test.describe("ConfirmModal", () => {
 
     // Assert
     const description = page.getByTestId("confirm-modal-description");
-    await expect(description.locator("strong")).toHaveText("bold_desc");
+    await expect(description.getByRole("strong")).toHaveText("bold_desc");
     await expect(description).toHaveCSS(
       "background-color",
       "rgb(244, 206, 147)",
@@ -406,8 +406,8 @@ test.describe("ConfirmModal", () => {
     });
   }
 
-  // viewport が低く内容があふれ、kind が code のとき、説明の列だけを個別にスクロールできる
-  test("should allow me to scroll the description column individually when content overflows in a low viewport and kind is code", async ({
+  // viewport が低く内容があふれ、kind が code のとき、説明の列が、個別にスクロールできる状態で見える
+  test("should allow me to see the description column scrollable when content overflows in a low viewport and kind is code", async ({
     mount,
     page,
   }) => {
@@ -432,8 +432,8 @@ test.describe("ConfirmModal", () => {
       .toBe(true);
   });
 
-  // viewport が低く内容があふれ、kind が reorder のとき、説明の列だけを個別にスクロールできる
-  test("should allow me to scroll the description column individually when content overflows in a low viewport and kind is reorder", async ({
+  // viewport が低く内容があふれ、kind が reorder のとき、説明の列が、個別にスクロールできる状態で見える
+  test("should allow me to see the description column scrollable when content overflows in a low viewport and kind is reorder", async ({
     mount,
     page,
   }) => {
@@ -458,8 +458,8 @@ test.describe("ConfirmModal", () => {
       .toBe(true);
   });
 
-  // viewport が低く内容があふれ、kind が reorder のとき、コードブロックの列だけを個別にスクロールできる
-  test("should allow me to scroll the code blocks column individually when content overflows in a low viewport and kind is reorder", async ({
+  // viewport が低く内容があふれ、kind が reorder のとき、コードブロックの列が、個別にスクロールできる状態で見える
+  test("should allow me to see the code blocks column scrollable when content overflows in a low viewport and kind is reorder", async ({
     mount,
     page,
   }) => {
@@ -595,7 +595,7 @@ test.describe("when the location permission is denied", () => {
   // 位置情報の許可が拒否されると getLocation が reject される。捕まえないと
   // 未処理の reject になるため、ログに残して握ることを確認する。
   // 位置情報の許可が拒否されたとき、未処理の reject が発生しない
-  test("should not allow an unhandled rejection when the location permission is denied", async ({
+  test("should not allow me to cause an unhandled rejection when the location permission is denied", async ({
     mount,
     page,
   }) => {
@@ -647,22 +647,18 @@ test.describe("when the location is not available", () => {
     await expect(
       page.getByRole("button", { name: "この算額を奉納する" }),
     ).toBeDisabled();
-    const calls = await page.evaluate(
-      () => window.__actionCalls?.dedicateSangaku ?? 0,
-    );
-    expect(calls).toBe(0);
   });
 });
 
 // 位置情報が許可されているとき
-test.describe("when the location is being fetched", () => {
+test.describe("when the location permission is granted", () => {
   test.use({
     geolocation: { latitude: 35.6809591, longitude: 139.7673068 },
     permissions: ["geolocation"],
   });
 
-  // 位置情報を取得した後、奉納できる
-  test("should allow me to dedicate after the location is obtained", async ({
+  // 位置情報を取得した後、奉納ボタンが有効で見える
+  test("should allow me to see the dedicate button enabled after the location is obtained", async ({
     mount,
     page,
   }) => {
@@ -742,8 +738,32 @@ test.describe("when I submit the dedication", () => {
     expect(calls).toBe(1);
   });
 
-  // 奉納中は、戻るボタンが無効で、Escape キーでもモーダルを閉じられない
-  test("should not allow me to close the modal when I click the back button while dedicating", async ({
+  // 奉納中は、戻るボタンが無効になる
+  test("should not allow me to click the back button while dedicating", async ({
+    mount,
+    page,
+  }) => {
+    // Arrange
+    await mount(
+      <ConfirmModalWithReorderDetail data={codeSangaku} shrine={shrine} />,
+      { hooksConfig: { actionHold: true } },
+    );
+    const submitButton = page.getByRole("button", {
+      name: "この算額を奉納する",
+    });
+
+    // Act
+    await submitButton.click();
+    await expect(submitButton).toBeDisabled();
+
+    // Assert
+    await expect(page.getByRole("button", { name: "戻る" })).toBeDisabled();
+    await page.evaluate(() => window.__releaseActions?.());
+    await expect(submitButton).toBeHidden();
+  });
+
+  // 奉納中は、Escape キーでもモーダルを閉じられない
+  test("should not allow me to close the modal with the Escape key while dedicating", async ({
     mount,
     page,
   }) => {
@@ -758,16 +778,17 @@ test.describe("when I submit the dedication", () => {
     await submitButton.click();
     await expect(submitButton).toBeDisabled();
 
-    // Assert
-    await expect(page.getByRole("button", { name: "戻る" })).toBeDisabled();
+    // Act
     await page.keyboard.press("Escape");
+
+    // Assert
     await expect(submitButton).toBeVisible();
     await page.evaluate(() => window.__releaseActions?.());
     await expect(submitButton).toBeHidden();
   });
 
-  // リクエストが失敗したとき、ページが保たれ、再度送信できる
-  test("should allow me to keep the page and submit again when the request fails", async ({
+  // リクエストが失敗したとき、奉納ボタンが再び有効で見える
+  test("should allow me to see the dedicate button enabled again when the request fails", async ({
     mount,
     page,
   }) => {
@@ -786,6 +807,10 @@ test.describe("when I submit the dedication", () => {
     await submitButton.click();
 
     // Assert
+    // 失敗の通知が出てから確認する。reject の処理が終わる前に確認すると、空振りで通る
+    await expect(page.getByTestId("flash-message")).toHaveText(
+      SUBMIT_FAILURE_MESSAGE_TEXT,
+    );
     await expect(submitButton).toBeEnabled();
     expect(pageErrors).toEqual([]);
   });

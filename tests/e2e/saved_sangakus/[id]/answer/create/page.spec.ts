@@ -304,10 +304,27 @@ test.describe("/saved_sangakus/[id]/answer/create", () => {
       await page.goto("/saved_sangakus/1/answer/create");
       await waitForMonacoEditor(page);
       await page.evaluate(() => {
-        window.confirm = () => false;
+        window.confirm = () => {
+          document.body.dataset.confirmed = "true";
+          return false;
+        };
+      });
+      // ページの表示時にも別の Server Action が走るため、通信が落ち着いてから数え始める
+      await page.waitForLoadState("networkidle");
+      // Server Action は、next-action ヘッダー付きの POST で呼ばれる
+      const serverActionRequests: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() === "POST" && request.headers()["next-action"]) {
+          serverActionRequests.push(request.url());
+        }
       });
       const button = page.getByRole("button", { name: "解答を終了する" });
       await button.click();
+      await expect(page.locator("body")).toHaveAttribute("data-confirmed", "true");
+      // 「送られないこと」は、キャンセルを無視した場合のリクエストが出きるまで待たないと確認できない
+      await page.waitForLoadState("networkidle");
+
+      expect(serverActionRequests).toHaveLength(0);
       await expect(page).toHaveURL("/saved_sangakus/1/answer/create");
     });
 

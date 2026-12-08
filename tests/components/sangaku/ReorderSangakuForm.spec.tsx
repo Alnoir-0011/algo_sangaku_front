@@ -143,33 +143,40 @@ test.describe("ReorderSangakuForm", () => {
     );
   });
 
-  // フィールドを複数回入力したとき、最新の説明の値が保持される
-  test("should allow me to keep the latest description value when the field is filled more than once", async ({
+  // 説明を複数回入力したとき、最新の説明が送信される
+  test("should allow me to submit the latest description when the field is filled more than once", async ({
     mount,
+    page,
   }) => {
     // Arrange
+    let submittedDescription: string | undefined;
     const component = await mount(
       <ReorderSangakuForm
-        action={async () => ({})}
+        action={async (_prevState, _formData, _difficulty, description) => {
+          submittedDescription = description;
+          return {};
+        }}
         initialState={initialState}
         initialDescription="test_description"
         initialDifficulty="normal"
-        initialBlocks={[]}
+        initialBlocks={[
+          { content: "puts 1", isDummy: false },
+          { content: "puts 2", isDummy: false },
+        ]}
       />,
     );
     const descriptionField = component.getByLabel("問題文");
 
-    // Act: 1回目の入力
+    // Act
     await descriptionField.fill("new description");
-
-    // Assert: 1回目の入力値が反映されている
-    await expect(descriptionField).toHaveValue("new description");
-
-    // Act: 2回目の入力（値を上書き）
     await descriptionField.fill("another description");
+    await component.getByRole("button", { name: "確認画面へ" }).click();
+    // MUI Modal は Portal で document.body 直下に描画されるため
+    // component.getByRole ではなく page.getByRole を使う
+    await page.getByRole("button", { name: "保存する" }).click();
 
-    // Assert: state 経由で最新の入力値のみが保持されている
-    await expect(descriptionField).toHaveValue("another description");
+    // Assert
+    await expect.poll(() => submittedDescription).toBe("another description");
   });
 
   // フォームが描画されたとき、確認ボタンが見える
@@ -188,8 +195,6 @@ test.describe("ReorderSangakuForm", () => {
     );
 
     // Assert
-    // RED: 直接送信の「保存する」ボタンのみが表示されており、「確認画面へ」ボタンが
-    // まだ実装されていないため失敗する
     await expect(
       component.getByRole("button", { name: "確認画面へ" }),
     ).toBeVisible();
@@ -230,8 +235,6 @@ test.describe("ReorderSangakuForm", () => {
     );
 
     // Assert
-    // RED: 「確認画面へ」ボタンがまだ存在しないため name 指定のロケーターが
-    // 要素を見つけられず失敗する
     await expect(
       component.getByRole("button", { name: "確認画面へ" }),
     ).toBeDisabled();
@@ -257,8 +260,6 @@ test.describe("ReorderSangakuForm", () => {
     );
 
     // Assert
-    // RED: 「確認画面へ」ボタンがまだ存在しないため name 指定のロケーターが
-    // 要素を見つけられず失敗する
     await expect(
       component.getByRole("button", { name: "確認画面へ" }),
     ).toBeEnabled();
@@ -290,9 +291,6 @@ test.describe("ReorderSangakuForm", () => {
     await component.getByRole("button", { name: "確認画面へ" }).click();
 
     // Assert
-    // RED: 「確認画面へ」ボタンおよび ReorderCheckPage との統合（モーダルを開く
-    // state）がまだ実装されていないため、ボタンのクリック自体が失敗するか、
-    // モーダルの data-testid が描画されず失敗する。
     // MUI Modal は Portal で document.body 直下に描画されるため
     // component.getByTestId ではなく page.getByTestId を使う
     await expect(
@@ -354,9 +352,6 @@ test.describe("ReorderSangakuForm", () => {
     await page.getByRole("button", { name: "保存する" }).click();
 
     // Assert
-    // RED: モーダル内の「保存する」ボタンとモーダル外の<form>との結合が
-    // 正しく機能していない場合、action が呼び出されず actionCalled が
-    // false のままとなり失敗する
     await expect.poll(() => actionCalled).toBe(true);
   });
 

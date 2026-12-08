@@ -149,7 +149,7 @@ test.describe("/shrines/[id]/dedicate", () => {
       await expect(page).toHaveURL("/signin");
       await page.reload();
       await expect(
-        page.locator("nav").getByRole("button", { name: "サインイン" }),
+        page.getByRole("navigation").getByRole("button", { name: "サインイン" }),
       ).toBeVisible();
     });
   });
@@ -316,7 +316,7 @@ test.describe("/shrines/[id]/dedicate", () => {
     });
 
     // 自分の算額ページが共有キャッシュに保存されない
-    test("should not allow my sangakus page to be stored in shared caches", async ({
+    test("should not allow me to have my sangakus page stored in shared caches", async ({
       page,
     }) => {
       await setSession(page);

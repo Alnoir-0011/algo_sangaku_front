@@ -43,7 +43,7 @@ describe("revokeRailsApiKey", () => {
   });
 
   // バックエンドがエラーを返しても、サインアウトできる
-  test("should allow me to sign out even when the backend responds with an error", async () => {
+  test("should resolve without throwing when the backend responds with an error", async () => {
     serverFetchMock.mockResolvedValue(new Response("{}", { status: 500 }));
 
     await expect(revokeRailsApiKey("token")).resolves.toBeUndefined();
@@ -63,7 +63,7 @@ describe("revokeRailsApiKey", () => {
   });
 
   // バックエンドに到達できなくても、サインアウトできる
-  test("should allow me to sign out even when the backend cannot be reached", async () => {
+  test("should resolve without throwing when the backend cannot be reached", async () => {
     const error = new TypeError("fetch failed");
     serverFetchMock.mockRejectedValue(error);
 

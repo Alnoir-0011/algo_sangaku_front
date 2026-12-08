@@ -22,6 +22,9 @@ test.describe("CodeBlockEditor", () => {
     await expect(
       component.getByRole("button", { name: "行分割して生成" }),
     ).toBeVisible();
+    await expect(
+      component.getByTestId("monaco-editor-block-input"),
+    ).toBeAttached();
   });
 
   // blocks が空のとき、ブロック一覧が見えない
@@ -32,7 +35,12 @@ test.describe("CodeBlockEditor", () => {
     const component = await mount(<CodeBlockEditorWrapper initial={[]} />);
 
     // Assert
-    await expect(component.getByText("puts")).not.toBeVisible();
+    await expect(
+      component.getByRole("button", { name: "行分割して生成" }),
+    ).toBeVisible();
+    await expect(
+      component.getByRole("textbox", { name: /^block-content-/ }),
+    ).toHaveCount(0);
   });
 
   // blocks に要素があるとき、ブロックの内容が見える
@@ -76,13 +84,13 @@ test.describe("CodeBlockEditor", () => {
     );
 
     // Assert
-    // 生成用の Monaco Editor（monaco-editor-block-input）が非表示であることを確認する
+    // 生成用の Monaco Editor（monaco-editor-block-input）が描画されないことを確認する
     await expect(
       component.getByTestId("monaco-editor-block-input"),
-    ).not.toBeVisible();
+    ).toHaveCount(0);
     await expect(
       component.getByRole("button", { name: "行分割して生成" }),
-    ).not.toBeVisible();
+    ).toHaveCount(0);
   });
 
   // splitRawTextIntoBlocks（Monaco Editor への入力→「行分割して生成」で
@@ -226,7 +234,7 @@ test.describe("CodeBlockEditor", () => {
     );
 
     // Assert
-    const splitButtons = component.getByRole("button", { name: "分割" });
+    const splitButtons = component.getByRole("button", { name: "分割", exact: true });
     await expect(splitButtons).toHaveCount(2);
   });
 
@@ -246,7 +254,7 @@ test.describe("CodeBlockEditor", () => {
     );
 
     // Act
-    await page.getByRole("button", { name: "分割" }).nth(0).click();
+    await page.getByRole("button", { name: "分割", exact: true }).nth(0).click();
 
     // Assert
     // 分割後、2ブロックが3ブロックに増える。既存の「puts 3」ブロックのラベル番号は
@@ -258,8 +266,8 @@ test.describe("CodeBlockEditor", () => {
     await expect(page.getByRole("textbox")).toHaveCount(3);
   });
 
-  // ダミーブロックと正解ブロックを結合したとき、isDummy が true のままになる
-  test("should keep isDummy true when merging a dummy block with a correct block", async ({
+  // ダミーブロックと正解ブロックを結合したとき、isDummy を true のまま保てる
+  test("should allow me to keep the result as a dummy block when merging a dummy block with a correct block", async ({
     mount,
     page,
   }) => {
@@ -282,8 +290,8 @@ test.describe("CodeBlockEditor", () => {
     await expect(page.getByTestId("debug-is-dummy")).toHaveText("[true]");
   });
 
-  // 正解ブロック同士を結合したとき、isDummy が false のままになる
-  test("should keep isDummy false when merging two correct blocks", async ({
+  // 正解ブロック同士を結合したとき、isDummy を false のまま保てる
+  test("should allow me to keep the result as a correct block when merging two correct blocks", async ({
     mount,
     page,
   }) => {
@@ -304,8 +312,8 @@ test.describe("CodeBlockEditor", () => {
     await expect(page.getByTestId("debug-is-dummy")).toHaveText("[false]");
   });
 
-  // ダミーブロックを分割したとき、分割後のすべてのブロックで isDummy が true のままになる
-  test("should keep isDummy true for every resulting block when splitting a dummy block", async ({
+  // ダミーブロックを分割したとき、分割後のすべてのブロックで isDummy を true のまま保てる
+  test("should allow me to keep every resulting block as a dummy block when splitting a dummy block", async ({
     mount,
     page,
   }) => {
@@ -319,7 +327,7 @@ test.describe("CodeBlockEditor", () => {
     );
 
     // Act
-    await page.getByRole("button", { name: "分割" }).click();
+    await page.getByRole("button", { name: "分割", exact: true }).click();
 
     // Assert
     await expect(page.getByTestId("debug-is-dummy")).toHaveText(

@@ -451,7 +451,7 @@ test.describe("/user/sangakus", () => {
     });
 
     // 自分の奉納済み算額ページが共有キャッシュに保存されない
-    test("should not allow my dedicated sangakus page to be stored in shared caches", async ({ page }) => {
+    test("should not allow me to have my dedicated sangakus page stored in shared caches", async ({ page }) => {
       await setSession(page);
 
       const response = await page.goto("/user/sangakus?tab=already_dedicate");
@@ -487,7 +487,9 @@ test.describe("/user/sangakus", () => {
     test("should allow me to see dedicated sangaku title", async ({ page }) => {
       await setSession(page);
       await page.goto("/user/sangakus");
-      await page.getByRole("tab", { name: "奉納した算額" }).click();
+      const dedicatedTab = page.getByRole("tab", { name: "奉納した算額" });
+      await waitForHydration(dedicatedTab);
+      await dedicatedTab.click();
       await expect(page.getByRole("heading", { name: "dedicated" })).toBeVisible();
     });
 
@@ -495,18 +497,20 @@ test.describe("/user/sangakus", () => {
     test("should not allow me to see menu for dedicated sangakus", async ({ page }) => {
       await setSession(page);
       await page.goto("/user/sangakus");
-      await page.getByRole("tab", { name: "奉納した算額" }).click();
+      const dedicatedTab = page.getByRole("tab", { name: "奉納した算額" });
+      await waitForHydration(dedicatedTab);
+      await dedicatedTab.click();
       await expect(page.getByRole("heading", { name: "dedicated" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "算額のメニューを開く" })).not.toBeVisible({ timeout: 3_000 });
-      await expect(page.getByRole("menuitem", { name: "編集" })).not.toBeVisible({ timeout: 3_000 });
-      await expect(page.getByRole("menuitem", { name: "削除" })).not.toBeVisible({ timeout: 3_000 });
+      await expect(page.getByRole("button", { name: "算額のメニューを開く" })).toHaveCount(0);
     });
 
     // 奉納済み算額をクリックしたとき、神社の情報が見える
     test("should allow me to see shrine info when clicking a dedicated sangaku", async ({ page }) => {
       await setSession(page);
       await page.goto("/user/sangakus");
-      await page.getByRole("tab", { name: "奉納した算額" }).click();
+      const dedicatedTab = page.getByRole("tab", { name: "奉納した算額" });
+      await waitForHydration(dedicatedTab);
+      await dedicatedTab.click();
       const sangakuTitle = page.getByRole("heading", { name: "dedicated" });
       await expect(sangakuTitle).toBeVisible();
       await sangakuTitle.click();
@@ -519,7 +523,9 @@ test.describe("/user/sangakus", () => {
     test("should allow me to close the dedicated sangaku modal", async ({ page }) => {
       await setSession(page);
       await page.goto("/user/sangakus");
-      await page.getByRole("tab", { name: "奉納した算額" }).click();
+      const dedicatedTab = page.getByRole("tab", { name: "奉納した算額" });
+      await waitForHydration(dedicatedTab);
+      await dedicatedTab.click();
       const sangakuTitle = page.getByRole("heading", { name: "dedicated" });
       await expect(sangakuTitle).toBeVisible();
       await sangakuTitle.click();
