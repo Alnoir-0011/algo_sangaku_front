@@ -1,5 +1,5 @@
 import { setSession } from "@/tests/__helpers__/signin";
-import { setMonacoEditorValue, waitForHydration, waitForInteractive, waitForMonacoEditor } from "@/tests/__helpers__/hydration";
+import { getMonacoEditorValue, setMonacoEditorValue, waitForHydration, waitForInteractive, waitForMonacoEditor } from "@/tests/__helpers__/hydration";
 import {
   test,
   expect,
@@ -101,8 +101,11 @@ test.describe("/user/sangakus/[id]/edit", () => {
       await page.getByRole("button", { name: "確認画面へ" }).click();
       const checkModal = page.getByTestId("check-page-modal");
       await expect(checkModal).toBeVisible();
-      await expect(page.getByTestId("check-page-editor").locator(".view-lines")).toHaveText('input = gets.chompputs "test changed #{input}"');
-      const resultText = page.getByLabel("result-1");
+      await waitForMonacoEditor(page, 0, "check-page-editor");
+      await expect
+        .poll(() => getMonacoEditorValue(page, 0, "check-page-editor"))
+        .toBe('input = gets.chomp\nputs "test changed #{input}"');
+      const resultText = page.getByTestId("result-1");
       await expect(resultText).toBeVisible();
     });
 
@@ -455,10 +458,10 @@ test.describe("/user/sangakus/[id]/edit", () => {
       await page.getByRole("button", { name: "保存する" }).click();
       await expect(page).toHaveURL("/user/sangakus/1/edit");
 
-      await expect(page.getByLabel("titleError")).toHaveText("を入力してください");
-      await expect(page.getByLabel("descriptionError")).toHaveText("を入力してください");
-      await expect(page.getByLabel("fixedInputsError")).toHaveText("固定入力が重複しています");
-      await expect(page.getByLabel("sourceError")).toHaveText("を入力してください");
+      await expect(page.getByTestId("titleError")).toHaveText("を入力してください");
+      await expect(page.getByTestId("descriptionError")).toHaveText("を入力してください");
+      await expect(page.getByTestId("fixedInputsError")).toHaveText("固定入力が重複しています");
+      await expect(page.getByTestId("sourceError")).toHaveText("を入力してください");
     });
 
     // 確認モーダルから編集画面へ戻れる
@@ -716,7 +719,7 @@ test.describe("/user/sangakus/[id]/edit", () => {
 
       // Assert
       await expect(page.getByLabel("タイトル")).toHaveValue("reorder_title");
-      await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1");
+      await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1");
     });
 
     // 編集時、正しい形のペイロードで並べ替え算額を保存できる

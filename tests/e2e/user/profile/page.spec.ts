@@ -166,8 +166,8 @@ test.describe("/user/profile", () => {
       // required フィールドなので有効な値を入力してサーバー側のバリデーションエラーをテスト
       await page.getByRole("textbox", { name: "ニックネーム" }).fill("invalid_value");
       await page.getByRole("button", { name: "保存" }).click();
-      await expect(page.getByLabel("nicknameError")).toBeVisible({ timeout: 10_000 });
-      await expect(page.getByLabel("nicknameError")).toHaveText("は不正な値です");
+      await expect(page.getByTestId("nicknameError")).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId("nicknameError")).toHaveText("は不正な値です");
     });
   });
 });

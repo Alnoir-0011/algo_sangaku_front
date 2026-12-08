@@ -110,8 +110,8 @@ test.describe("ConfirmModal", () => {
 
     // Assert
     await expect(page.getByText("解答チェック用入力")).toBeVisible();
-    await expect(page.getByLabel("result-1")).toHaveText("input_1");
-    await expect(page.getByLabel("result-2")).toHaveText("input_2");
+    await expect(page.getByTestId("result-1")).toHaveText("input_1");
+    await expect(page.getByTestId("result-2")).toHaveText("input_2");
   });
 
   // kind が reorder のとき、正解のコードブロックが correct_position で番号付きで見える

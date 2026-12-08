@@ -107,7 +107,7 @@ test.describe("AdminSangakuForm", () => {
     const component = await mount(
       <AdminSangakuForm sangaku={sangakuReorderKind} />,
     );
-    await expect(component.getByLabel("block-content-0")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue(
       "puts 1",
     );
   });

@@ -16,7 +16,7 @@ interface Props {
 
 export default function Sangaku({ sangaku, saved, action }: Props) {
   return (
-    <Grid key={sangaku.id}>
+    <Grid key={sangaku.id} data-testid="sangaku-card">
       <Ema width={18}>
         <Box
           sx={{

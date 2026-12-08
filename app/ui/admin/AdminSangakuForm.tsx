@@ -121,12 +121,12 @@ export default function AdminSangakuForm({ sangaku }: Props) {
         <>
           <CodeBlockEditor blocks={blocks} setBlocks={setBlocks} />
           {!hasEnoughCorrectBlocks && (
-            <Typography aria-label="minCodeBlocksWarning" color="error">
+            <Typography data-testid="minCodeBlocksWarning" color="error">
               正解ブロックを2個以上追加してください
             </Typography>
           )}
           {hasEmptyBlock && (
-            <Typography aria-label="emptyCodeBlockWarning" color="error">
+            <Typography data-testid="emptyCodeBlockWarning" color="error">
               内容が空のブロックがあります
             </Typography>
           )}

@@ -30,7 +30,7 @@ export default function WelcomeNicknameForm({ nickname, callbackUrl }: Props) {
           {state.errors?.nickname &&
             state.errors.nickname.map((error: string) => (
               <Typography
-                aria-label="nicknameError"
+                data-testid="nicknameError"
                 key={error}
                 variant="caption"
                 sx={{ color: "error.main" }}

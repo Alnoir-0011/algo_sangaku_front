@@ -16,17 +16,19 @@ const defaultReadOnlyMessage = {
 
 export default function ReadOnlyEditor({ value, readOnlyMessage }: Props) {
   return (
-    <Editor
-      defaultLanguage="ruby"
-      height="70vh"
-      theme="vs-dark"
-      options={{
-        readOnly: true,
-        readOnlyMessage: readOnlyMessage
-          ? { value: readOnlyMessage }
-          : defaultReadOnlyMessage,
-      }}
-      value={value}
-    />
+    <div data-testid="read-only-editor">
+      <Editor
+        defaultLanguage="ruby"
+        height="70vh"
+        theme="vs-dark"
+        options={{
+          readOnly: true,
+          readOnlyMessage: readOnlyMessage
+            ? { value: readOnlyMessage }
+            : defaultReadOnlyMessage,
+        }}
+        value={value}
+      />
+    </div>
   );
 }

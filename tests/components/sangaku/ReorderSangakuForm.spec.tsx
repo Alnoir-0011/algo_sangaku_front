@@ -102,10 +102,10 @@ test.describe("ReorderSangakuForm", () => {
       />,
     );
 
-    await expect(component.getByLabel("block-content-0")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue(
       "puts 1",
     );
-    await expect(component.getByLabel("block-content-1")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue(
       "puts 2",
     );
   });
@@ -132,13 +132,13 @@ test.describe("ReorderSangakuForm", () => {
       />,
     );
 
-    await expect(component.getByLabel("titleError")).toHaveText(
+    await expect(component.getByTestId("titleError")).toHaveText(
       "を入力してください",
     );
-    await expect(component.getByLabel("descriptionError")).toHaveText(
+    await expect(component.getByTestId("descriptionError")).toHaveText(
       "を入力してください",
     );
-    await expect(component.getByLabel("difficultyError")).toHaveText(
+    await expect(component.getByTestId("difficultyError")).toHaveText(
       "を入力してください",
     );
   });
@@ -215,7 +215,7 @@ test.describe("ReorderSangakuForm", () => {
     );
 
     await expect(
-      component.getByLabel("minCodeBlocksWarning"),
+      component.getByTestId("minCodeBlocksWarning"),
     ).not.toBeVisible();
   });
 
@@ -238,7 +238,7 @@ test.describe("ReorderSangakuForm", () => {
     await expect(
       component.getByRole("button", { name: "確認画面へ" }),
     ).toBeDisabled();
-    await expect(component.getByLabel("minCodeBlocksWarning")).toBeVisible();
+    await expect(component.getByTestId("minCodeBlocksWarning")).toBeVisible();
   });
 
   // 正解ブロックが 2 つ以上あるとき、確認に進める
@@ -264,7 +264,7 @@ test.describe("ReorderSangakuForm", () => {
       component.getByRole("button", { name: "確認画面へ" }),
     ).toBeEnabled();
     await expect(
-      component.getByLabel("minCodeBlocksWarning"),
+      component.getByTestId("minCodeBlocksWarning"),
     ).not.toBeVisible();
   });
 
@@ -317,7 +317,7 @@ test.describe("ReorderSangakuForm", () => {
       />,
     );
 
-    await expect(component.getByLabel("codeBlocksError")).toHaveText(
+    await expect(component.getByTestId("codeBlocksError")).toHaveText(
       "は正解ブロックを2個以上指定してください",
     );
   });

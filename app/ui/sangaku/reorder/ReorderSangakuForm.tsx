@@ -70,7 +70,7 @@ function FieldError({ label, errors }: FieldErrorProps) {
   return (
     <>
       {errors.map((error) => (
-        <Typography aria-label={label} key={error} sx={{ color: "red" }}>
+        <Typography data-testid={label} key={error} sx={{ color: "red" }}>
           {error}
         </Typography>
       ))}
@@ -199,7 +199,7 @@ export default function ReorderSangakuForm({
             />
             {shouldShowMinBlocksWarning && (
               <Typography
-                aria-label="minCodeBlocksWarning"
+                data-testid="minCodeBlocksWarning"
                 sx={{ color: "red", mt: 1 }}
               >
                 正解ブロックを2個以上追加してください
@@ -207,7 +207,7 @@ export default function ReorderSangakuForm({
             )}
             {hasEmptyBlock && (
               <Typography
-                aria-label="emptyCodeBlockWarning"
+                data-testid="emptyCodeBlockWarning"
                 sx={{ color: "red", mt: 1 }}
               >
                 内容が空のブロックがあります

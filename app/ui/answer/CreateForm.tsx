@@ -77,7 +77,7 @@ export default function Form({ sangaku }: Props) {
             {state?.errors?.source &&
               state.errors.source.map((error: string) => (
                 <Typography
-                  aria-label="sourceError"
+                  data-testid="sourceError"
                   key={error}
                   sx={{ color: "red" }}
                 >

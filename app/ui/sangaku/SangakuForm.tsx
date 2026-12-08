@@ -133,7 +133,7 @@ export default function SangakuForm({
             {state.errors?.title &&
               state.errors.title.map((error: string) => (
                 <Typography
-                  aria-label="titleError"
+                  data-testid="titleError"
                   key={error}
                   sx={{ color: "red" }}
                 >
@@ -156,7 +156,7 @@ export default function SangakuForm({
             {state.errors?.description &&
               state.errors.description.map((error: string) => (
                 <Typography
-                  aria-label="descriptionError"
+                  data-testid="descriptionError"
                   key={error}
                   sx={{ color: "red" }}
                 >
@@ -173,7 +173,7 @@ export default function SangakuForm({
             {state.errors?.fixed_inputs &&
               state.errors.fixed_inputs.map((error: string) => (
                 <Typography
-                  aria-label="fixedInputsError"
+                  data-testid="fixedInputsError"
                   key={error}
                   sx={{ color: "red" }}
                 >
@@ -243,7 +243,7 @@ export default function SangakuForm({
             {state.errors?.source &&
               state.errors.source.map((error: string) => (
                 <Typography
-                  aria-label="sourceError"
+                  data-testid="sourceError"
                   key={error}
                   sx={{ color: "red" }}
                 >

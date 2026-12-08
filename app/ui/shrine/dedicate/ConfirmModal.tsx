@@ -367,7 +367,7 @@ export default function ConfirmModal({
                               {index + 1}
                             </Box>
                             <Box sx={{ flexGrow: 1, p: 1 }}>
-                              <Typography aria-label={`result-${index + 1}`}>
+                              <Typography data-testid={`result-${index + 1}`}>
                                 {value.content}
                               </Typography>
                             </Box>
