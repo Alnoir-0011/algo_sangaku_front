@@ -94,7 +94,7 @@ export default function SourceResult({ source, fixedInputs }: Props) {
             {index + 1}
           </Box>
           <Box sx={{ flexGrow: 1, p: 1 }}>
-            <Typography aria-label={`result-${index + 1}`}>{value}</Typography>
+            <Typography data-testid={`result-${index + 1}`}>{value}</Typography>
           </Box>
         </Box>
       ))}

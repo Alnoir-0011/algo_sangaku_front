@@ -359,7 +359,7 @@ test.describe("/saved_sangakus/[id]/answer/create", () => {
       });
       await button.click();
       await expect(page).toHaveURL("/saved_sangakus/1/answer/create");
-      const errorMessage = page.getByLabel("sourceError");
+      const errorMessage = page.getByTestId("sourceError");
       await expect(errorMessage).toBeVisible();
     });
 

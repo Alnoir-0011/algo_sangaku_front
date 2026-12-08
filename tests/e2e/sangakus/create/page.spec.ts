@@ -75,9 +75,11 @@ test.describe("/sangakus/create", () => {
       await page.getByRole("button", { name: "確認画面へ" }).click();
       const checkModal = page.getByTestId("check-page-modal");
       await expect(checkModal).toBeVisible();
-      const editorLines = checkModal.locator(".view-lines");
-      await expect(editorLines).toHaveText('input = gets.chompputs "test #{input}"');
-      const resultText = page.getByLabel("result-1");
+      await waitForMonacoEditor(page, 0, "check-page-editor");
+      await expect
+        .poll(() => getMonacoEditorValue(page, 0, "check-page-editor"))
+        .toBe('input = gets.chomp\nputs "test #{input}"');
+      const resultText = page.getByTestId("result-1");
       await expect(resultText).toBeVisible();
     });
 
@@ -241,16 +243,17 @@ test.describe("/sangakus/create", () => {
       await expect(generateButton).toBeEnabled({ timeout: 10_000 });
 
       // 生成されたコードがMonaco Editorに反映されているか確認
-      // window.monaco は非同期で更新されるため、DOMベースのリトライで確認する
-      const editorLines = page.getByTestId("monaco-editor-source").locator(".view-lines");
-      await expect(editorLines).toContainText("対応言語: Ruby", { timeout: 10_000 });
+      // window.monaco は非同期で更新されるため、値が反映されるまでリトライして確認する
+      await expect
+        .poll(() => getMonacoEditorValue(page), { timeout: 10_000 })
+        .toContain("対応言語: Ruby");
 
       // 確認画面を通じて保存できる
       await page.getByRole("button", { name: "確認画面へ" }).click();
       const readOnlyEditor = page
         .getByTestId("check-page-modal")
-        .locator(".monaco-editor");
-      await expect(readOnlyEditor).toBeVisible();
+        .getByRole("textbox", { name: "Editor content" });
+      await expect(readOnlyEditor).toBeAttached();
       await page.getByRole("button", { name: "保存する" }).click();
       await expect(page).toHaveURL("/user/sangakus");
       const flash = page.getByTestId('flash-message');
@@ -293,22 +296,22 @@ test.describe("/sangakus/create", () => {
       await page.getByRole("button", { name: "確認画面へ" }).click();
       const readOnlyEditor = page
         .getByTestId("check-page-modal")
-        .locator(".monaco-editor");
-      await expect(readOnlyEditor).toBeVisible();
+        .getByRole("textbox", { name: "Editor content" });
+      await expect(readOnlyEditor).toBeAttached();
       await page.getByRole("button", { name: "保存する" }).click();
       await expect(page).toHaveURL("/sangakus/create?kind=code");
-      const titleErrorMessage = page.getByLabel("titleError");
+      const titleErrorMessage = page.getByTestId("titleError");
       await expect(titleErrorMessage).toBeVisible();
       await expect(titleErrorMessage).toHaveText("を入力してください");
-      const descriptionErrorMessage = page.getByLabel("descriptionError");
+      const descriptionErrorMessage = page.getByTestId("descriptionError");
       await expect(descriptionErrorMessage).toBeVisible();
       await expect(descriptionErrorMessage).toHaveText("を入力してください");
-      const fixxedInputsErrorMessage = page.getByLabel("fixedInputsError");
+      const fixxedInputsErrorMessage = page.getByTestId("fixedInputsError");
       await expect(fixxedInputsErrorMessage).toBeVisible();
       await expect(fixxedInputsErrorMessage).toHaveText(
         "固定入力が重複しています",
       );
-      const sourceErrorMessage = page.getByLabel("sourceError");
+      const sourceErrorMessage = page.getByTestId("sourceError");
       await expect(sourceErrorMessage).toBeVisible();
       await expect(sourceErrorMessage).toHaveText("を入力してください");
     });
@@ -344,7 +347,7 @@ test.describe("/sangakus/create", () => {
       await expect(flash).toBeVisible({ timeout: 10_000 });
       await expect(flash).toContainText("入力に誤りがあります");
       // NOTE: errors の形状が不正な場合はフィールド別エラーを出さずフォールバックする
-      await expect(page.getByLabel("titleError")).not.toBeVisible();
+      await expect(page.getByTestId("titleError")).not.toBeVisible();
     });
 
     // 残り回数付きの利用状況インジケーターが見える
@@ -463,7 +466,11 @@ test.describe("/sangakus/create", () => {
       // プレビューに切り替えてレンダリングされたコンテンツを確認
       await page.getByRole("button", { name: "プレビュー" }).click();
       await expect(page.getByText("インライン")).toBeVisible();
-      await expect(page.locator("code").filter({ hasText: "puts" })).toBeVisible();
+      await expect(page
+          .getByRole("code")
+          .filter({ hasText: "puts" })
+          // Monaco のエディタ自体も role="code" を持つため、除外する
+          .filter({ hasNot: page.getByRole("textbox", { name: "Editor content" }) })).toBeVisible();
       await expect(page.getByRole("table")).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "列1" })).toBeVisible();
       await expect(page.getByRole("cell", { name: "A" })).toBeVisible();
@@ -583,8 +590,8 @@ test.describe("/sangakus/create", () => {
       await waitForMonacoEditor(page, 0, "monaco-editor-block-input");
       await page
         .getByTestId("monaco-editor-block-input")
-        .locator(".monaco-editor")
-        .click();
+        .getByRole("textbox", { name: "Editor content" })
+        .focus();
       await page.keyboard.type("puts 1");
       await page.keyboard.press("Enter");
       await page.keyboard.type("puts 2");
@@ -595,7 +602,7 @@ test.describe("/sangakus/create", () => {
       // CodeBlockEditor.tsx は確認画面へ進むボタンを無効化する。
       // ダミーブロックも例外ではなく内容の入力が必須）
       await page.getByRole("button", { name: "ダミーブロックを追加" }).click();
-      await page.getByLabel("block-content-2").fill("puts 999");
+      await page.getByRole("textbox", { name: "block-content-2", exact: true }).fill("puts 999");
 
       await page.getByRole("button", { name: "確認画面へ" }).click();
       await expect(page.getByTestId("reorder-check-page-modal")).toBeVisible();
@@ -644,8 +651,8 @@ test.describe("/sangakus/create", () => {
       await waitForMonacoEditor(page, 0, "monaco-editor-block-input");
       await page
         .getByTestId("monaco-editor-block-input")
-        .locator(".monaco-editor")
-        .click();
+        .getByRole("textbox", { name: "Editor content" })
+        .focus();
       await page.keyboard.type("puts 1");
       await page.keyboard.press("Enter");
       await page.keyboard.type("puts 2");
@@ -682,8 +689,8 @@ test.describe("/sangakus/create", () => {
       await waitForMonacoEditor(page, 0, "monaco-editor-block-input");
       await page
         .getByTestId("monaco-editor-block-input")
-        .locator(".monaco-editor")
-        .click();
+        .getByRole("textbox", { name: "Editor content" })
+        .focus();
       await page.keyboard.type("puts 1");
       await page.keyboard.press("Enter");
       await page.keyboard.type("puts 2");
@@ -692,9 +699,9 @@ test.describe("/sangakus/create", () => {
       await expect(page.getByTestId("reorder-check-page-modal")).toBeVisible();
       await page.getByRole("button", { name: "保存する" }).click();
 
-      await expect(page.getByLabel("titleError")).toHaveText("を入力してください");
-      await expect(page.getByLabel("descriptionError")).toHaveText("を入力してください");
-      await expect(page.getByLabel("difficultyError")).toHaveText("を入力してください");
+      await expect(page.getByTestId("titleError")).toHaveText("を入力してください");
+      await expect(page.getByTestId("descriptionError")).toHaveText("を入力してください");
+      await expect(page.getByTestId("difficultyError")).toHaveText("を入力してください");
     });
   });
 

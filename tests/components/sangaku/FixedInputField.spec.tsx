@@ -8,8 +8,8 @@ test.describe("FixedInputField", () => {
     const component = await mount(
       <FixedInputFieldWrapper initial={["入力1", "入力2"]} />,
     );
-    await expect(component.getByLabel("fixedInput-1")).toHaveValue("入力1");
-    await expect(component.getByLabel("fixedInput-2")).toHaveValue("入力2");
+    await expect(component.getByRole("textbox", { name: "fixedInput-1", exact: true })).toHaveValue("入力1");
+    await expect(component.getByRole("textbox", { name: "fixedInput-2", exact: true })).toHaveValue("入力2");
   });
 
   // 各入力欄の番号が見える
@@ -45,7 +45,7 @@ test.describe("FixedInputField", () => {
   }) => {
     await mount(<FixedInputFieldWrapper initial={["a"]} />);
     await page.getByRole("button", { name: "固定入力を追加" }).click();
-    await expect(page.getByLabel("fixedInput-2")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "fixedInput-2", exact: true })).toBeVisible();
   });
 
   // 削除ボタンをクリックして、入力欄を削除できる
@@ -55,7 +55,7 @@ test.describe("FixedInputField", () => {
   }) => {
     await mount(<FixedInputFieldWrapper initial={["a", "b"]} />);
     await page.getByRole("button", { name: "削除" }).first().click();
-    await expect(page.getByLabel("fixedInput-1")).toHaveValue("b");
-    await expect(page.getByLabel("fixedInput-2")).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "fixedInput-1", exact: true })).toHaveValue("b");
+    await expect(page.getByRole("textbox", { name: "fixedInput-2", exact: true })).toHaveCount(0);
   });
 });

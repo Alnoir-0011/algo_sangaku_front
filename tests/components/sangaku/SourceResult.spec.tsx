@@ -17,7 +17,7 @@ test.describe("SourceResult", () => {
       <SourceResult source="puts 1" fixedInputs={fixedInputs} />,
     );
 
-    await expect(component.getByLabel("result-1")).toHaveText("mock output");
+    await expect(component.getByTestId("result-1")).toHaveText("mock output");
   });
 
   // ソースの実行中は、実行結果の代わりにローディング表示が見える
@@ -30,8 +30,8 @@ test.describe("SourceResult", () => {
     );
 
     await expect(component.getByRole("progressbar")).toBeVisible();
-    await expect(component.getByLabel("result-1")).toHaveCount(0);
-    await expect(component.getByLabel("result-1")).toHaveText("mock output");
+    await expect(component.getByTestId("result-1")).toHaveCount(0);
+    await expect(component.getByTestId("result-1")).toHaveText("mock output");
     await expect(component.getByRole("progressbar")).toHaveCount(0);
   });
 
@@ -44,7 +44,7 @@ test.describe("SourceResult", () => {
       { hooksConfig: { runSourceRejectCount: 1 } },
     );
 
-    await expect(component.getByLabel("result-1")).toHaveText("mock reject");
+    await expect(component.getByTestId("result-1")).toHaveText("mock reject");
   });
 
   // 新しいソースの実行中は、前のソースの実行結果が見えない
@@ -55,7 +55,7 @@ test.describe("SourceResult", () => {
       <SourceResult source="a" fixedInputs={fixedInputs} />,
       { hooksConfig: { runSourceEchoSource: true, runSourceDelaysMs: [0, 800] } },
     );
-    await expect(component.getByLabel("result-1")).toHaveText("output of a");
+    await expect(component.getByTestId("result-1")).toHaveText("output of a");
 
     await component.update(
       <SourceResult source="b" fixedInputs={fixedInputs} />,
@@ -63,7 +63,7 @@ test.describe("SourceResult", () => {
 
     await expect(component.getByRole("progressbar")).toBeVisible();
     await expect(component.getByText("output of a")).toHaveCount(0);
-    await expect(component.getByLabel("result-1")).toHaveText("output of b");
+    await expect(component.getByTestId("result-1")).toHaveText("output of b");
   });
 
   // 古い入力の実行が、新しい入力の実行より後に終わっても、結果を上書きしない。
@@ -85,9 +85,9 @@ test.describe("SourceResult", () => {
     await component.update(
       <SourceResult source="b" fixedInputs={fixedInputs} />,
     );
-    await expect(component.getByLabel("result-1")).toHaveText("output of b");
+    await expect(component.getByTestId("result-1")).toHaveText("output of b");
     await page.waitForTimeout(2_000);
 
-    await expect(component.getByLabel("result-1")).toHaveText("output of b");
+    await expect(component.getByTestId("result-1")).toHaveText("output of b");
   });
 });

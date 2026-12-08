@@ -61,10 +61,10 @@ test.describe("CodeBlockEditor", () => {
     // ブロック内容は編集可能な入力欄（block-content-{index}）の値として描画される
     // （Cycle 3 でブロックが編集可能な TextField になったため、テキストノードとしては
     // 取得できない。getByText から getByLabel + toHaveValue に修正）
-    await expect(component.getByLabel("block-content-0")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue(
       "puts 1",
     );
-    await expect(component.getByLabel("block-content-1")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue(
       "puts 2",
     );
   });
@@ -112,13 +112,13 @@ test.describe("CodeBlockEditor", () => {
     );
 
     // Act
-    await component.getByLabel("block-content-0").fill("puts 100");
+    await component.getByRole("textbox", { name: "block-content-0", exact: true }).fill("puts 100");
 
     // Assert
-    await expect(component.getByLabel("block-content-0")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue(
       "puts 100",
     );
-    await expect(component.getByLabel("block-content-1")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue(
       "puts 2",
     );
   });
@@ -165,8 +165,8 @@ test.describe("CodeBlockEditor", () => {
     // Assert
     // 削除後、残った2ブロックは詰め直されて block-content-0 / block-content-1 になる
     // （[value=...] 属性セレクタは <textarea> の値を拾えないため、ラベル基準で検証する）
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1");
-    await expect(page.getByLabel("block-content-1")).toHaveValue("puts 3");
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1");
+    await expect(page.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue("puts 3");
     await expect(page.getByRole("textbox")).toHaveCount(2);
   });
 
@@ -212,10 +212,10 @@ test.describe("CodeBlockEditor", () => {
     // Assert
     // 結合後、2ブロックに詰め直されて block-content-0（結合済み）/ block-content-1（puts 3）になる
     // （[value=...] 属性セレクタは <textarea> の値を拾えないため、ラベル基準で検証する）
-    await expect(page.getByLabel("block-content-0")).toHaveValue(
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue(
       "puts 1\nputs 2",
     );
-    await expect(page.getByLabel("block-content-1")).toHaveValue("puts 3");
+    await expect(page.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue("puts 3");
     await expect(page.getByRole("textbox")).toHaveCount(2);
   });
 
@@ -260,9 +260,9 @@ test.describe("CodeBlockEditor", () => {
     // 分割後、2ブロックが3ブロックに増える。既存の「puts 3」ブロックのラベル番号は
     // block-content-1 から block-content-2 にずれる（[value=...] 属性セレクタは
     // <textarea> の値を拾えないため、ラベル基準で検証する）
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1");
-    await expect(page.getByLabel("block-content-1")).toHaveValue("puts 2");
-    await expect(page.getByLabel("block-content-2")).toHaveValue("puts 3");
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1");
+    await expect(page.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue("puts 2");
+    await expect(page.getByRole("textbox", { name: "block-content-2", exact: true })).toHaveValue("puts 3");
     await expect(page.getByRole("textbox")).toHaveCount(3);
   });
 
@@ -418,9 +418,9 @@ test.describe("CodeBlockEditor", () => {
     await page.getByRole("button", { name: "上へ" }).nth(1).click();
 
     // Assert
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 2");
-    await expect(page.getByLabel("block-content-1")).toHaveValue("puts 1");
-    await expect(page.getByLabel("block-content-2")).toHaveValue("puts 3");
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 2");
+    await expect(page.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue("puts 1");
+    await expect(page.getByRole("textbox", { name: "block-content-2", exact: true })).toHaveValue("puts 3");
   });
 
   // ブロックが末尾でないとき、下へ移動ボタンをクリックしてブロックを下へ移動できる
@@ -443,9 +443,9 @@ test.describe("CodeBlockEditor", () => {
     await page.getByRole("button", { name: "下へ" }).nth(0).click();
 
     // Assert
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 2");
-    await expect(page.getByLabel("block-content-1")).toHaveValue("puts 1");
-    await expect(page.getByLabel("block-content-2")).toHaveValue("puts 3");
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 2");
+    await expect(page.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue("puts 1");
+    await expect(page.getByRole("textbox", { name: "block-content-2", exact: true })).toHaveValue("puts 3");
   });
 
   // ダミーブロック追加ボタンをクリックしたとき、空のブロックを一覧の末尾に追加できる
@@ -469,9 +469,9 @@ test.describe("CodeBlockEditor", () => {
       .click();
 
     // Assert
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1");
-    await expect(page.getByLabel("block-content-1")).toHaveValue("puts 2");
-    await expect(page.getByLabel("block-content-2")).toHaveValue("");
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1");
+    await expect(page.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue("puts 2");
+    await expect(page.getByRole("textbox", { name: "block-content-2", exact: true })).toHaveValue("");
     await expect(page.getByRole("textbox")).toHaveCount(3);
   });
 });

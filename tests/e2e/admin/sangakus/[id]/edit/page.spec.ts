@@ -186,7 +186,7 @@ test.describe("/admin/sangakus/[id]/edit (kind: reorder)", () => {
   }) => {
     await setAdminSession(page);
     await page.goto("/admin/sangakus/2/edit");
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1", {
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1", {
       timeout: 10_000,
     });
     await expect(page.getByLabel("想定回答")).not.toBeVisible();
@@ -198,13 +198,13 @@ test.describe("/admin/sangakus/[id]/edit (kind: reorder)", () => {
   }) => {
     await setAdminSession(page);
     await page.goto("/admin/sangakus/2/edit");
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1", {
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1", {
       timeout: 10_000,
     });
 
     // Act: ブロック内容を編集して更新する（isReorderKind の分岐・
     // toAdminCodeBlockInputs 経由での updateSangaku 呼び出しを通す）
-    await page.getByLabel("block-content-0").fill("puts 100");
+    await page.getByRole("textbox", { name: "block-content-0", exact: true }).fill("puts 100");
     await page.getByRole("button", { name: "更新" }).click();
 
     // Assert
@@ -219,7 +219,7 @@ test.describe("/admin/sangakus/[id]/edit (kind: reorder)", () => {
   }) => {
     await setAdminSession(page);
     await page.goto("/admin/sangakus/2/edit");
-    await expect(page.getByLabel("block-content-0")).toHaveValue("puts 1", {
+    await expect(page.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue("puts 1", {
       timeout: 10_000,
     });
 
@@ -227,7 +227,7 @@ test.describe("/admin/sangakus/[id]/edit (kind: reorder)", () => {
     // （canSubmitReorderBlocks が false になる分岐）
     await page.getByRole("button", { name: "削除" }).first().click();
     await expect(
-      page.getByLabel("minCodeBlocksWarning"),
+      page.getByTestId("minCodeBlocksWarning"),
     ).toBeVisible();
 
     // Assert

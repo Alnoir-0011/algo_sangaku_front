@@ -125,8 +125,8 @@ test.describe("reorder sangaku full creation flow", () => {
     await waitForMonacoEditor(page, 0, "monaco-editor-block-input");
     await page
       .getByTestId("monaco-editor-block-input")
-      .locator(".monaco-editor")
-      .click();
+      .getByRole("textbox", { name: "Editor content" })
+      .focus();
     await page.keyboard.type("puts 1");
     await page.keyboard.press("Enter");
     await page.keyboard.type("puts 2");
@@ -285,7 +285,7 @@ test.describe("reorder sangaku full creation flow", () => {
       await expect(dummyBlock).toContainText("puts 999");
 
       // Assert: コード表示欄（code形式専用のMonacoエディタ・解答チェック用入力）が出ないこと
-      await expect(page.locator(".monaco-editor")).toHaveCount(0);
+      await expect(page.getByRole("textbox", { name: "Editor content" })).toHaveCount(0);
       await expect(modal.getByText("解答チェック用入力")).toHaveCount(0);
 
       // Act: 奉納を確定する
@@ -404,9 +404,9 @@ test.describe("reorder sangaku full creation flow", () => {
     await expect(codeTitle).toBeVisible();
     await expect(
       page
-        .locator("div")
-        .filter({ has: codeTitle, hasText: "コード記述" })
-        .last(),
+        .getByTestId("sangaku-card")
+        .filter({ has: codeTitle })
+        .getByText("コード記述"),
     ).toBeVisible();
 
     const reorderTitle = page.getByRole("heading", {
@@ -415,9 +415,9 @@ test.describe("reorder sangaku full creation flow", () => {
     await expect(reorderTitle).toBeVisible();
     await expect(
       page
-        .locator("div")
-        .filter({ has: reorderTitle, hasText: "並べ替え" })
-        .last(),
+        .getByTestId("sangaku-card")
+        .filter({ has: reorderTitle })
+        .getByText("並べ替え"),
     ).toBeVisible();
 
     // Act: reorder形式のカードの保存ボタンをクリックする

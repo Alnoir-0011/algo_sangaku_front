@@ -213,7 +213,7 @@ test.describe("/setup/nickname", () => {
         .fill("invalid_value");
       await page.getByRole("button", { name: "保存" }).click();
 
-      const error = page.getByLabel("nicknameError");
+      const error = page.getByTestId("nicknameError");
       await expect(error).toBeVisible({ timeout: 10_000 });
       await expect(error).toHaveText("は不正な値です");
       const flash = page.getByTestId("flash-message");

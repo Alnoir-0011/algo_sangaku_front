@@ -1,5 +1,9 @@
 import { setSession } from "@/tests/__helpers__/signin";
 import {
+  getMonacoEditorValue,
+  waitForMonacoEditor,
+} from "@/tests/__helpers__/hydration";
+import {
   test,
   expect,
   http,
@@ -220,7 +224,7 @@ test.describe("/saved_sangakus/[id]/answer", () => {
       const heading = page.getByRole("heading", { name: "test_titleの結果" });
       await expect(heading).toBeVisible();
       await expect(page.getByText("明察")).toBeVisible();
-      const codeEditor = page.locator(".monaco-editor");
+      const codeEditor = page.getByRole("textbox", { name: "Editor content" });
       await expect(codeEditor).toHaveCount(1);
     });
   });
@@ -436,11 +440,13 @@ test.describe("/saved_sangakus/[id]/answer", () => {
       await expect(heading).toBeVisible();
       await expect(page.getByText("明察")).toBeVisible();
 
-      const editorLines = page.locator(".monaco-editor").locator(".view-lines");
-      await editorLines.waitFor({ state: "visible", timeout: 10_000 });
-      await expect(editorLines).toContainText("puts 1");
-      await expect(editorLines).toContainText("puts 2");
-      await expect(editorLines).not.toContainText("puts 999");
+      await waitForMonacoEditor(page, 0, "read-only-editor");
+      await expect
+        .poll(() => getMonacoEditorValue(page, 0, "read-only-editor"))
+        .toMatch(/puts 1[\s\S]*puts 2/);
+      expect(await getMonacoEditorValue(page, 0, "read-only-editor")).not.toContain(
+        "puts 999",
+      );
     });
 
     // 並べ替え算額の code_blocks に correct_position が含まれないとき、読み取り専用のコードエディターが見えない
@@ -465,7 +471,7 @@ test.describe("/saved_sangakus/[id]/answer", () => {
       });
       await expect(heading).toBeVisible();
       await expect(page.getByText("明察")).toBeVisible();
-      const codeEditor = page.locator(".monaco-editor");
+      const codeEditor = page.getByRole("textbox", { name: "Editor content" });
       await expect(codeEditor).toHaveCount(0);
     });
 

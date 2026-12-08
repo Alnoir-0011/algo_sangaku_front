@@ -41,13 +41,13 @@ test.describe("EditReorderForm", () => {
   }) => {
     const component = await mount(<EditReorderForm sangaku={sangaku} />);
 
-    await expect(component.getByLabel("block-content-0")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-0", exact: true })).toHaveValue(
       "puts 1",
     );
-    await expect(component.getByLabel("block-content-1")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-1", exact: true })).toHaveValue(
       "puts 2",
     );
-    await expect(component.getByLabel("block-content-2")).toHaveValue(
+    await expect(component.getByRole("textbox", { name: "block-content-2", exact: true })).toHaveValue(
       "dummy",
     );
   });

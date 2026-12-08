@@ -77,10 +77,10 @@ test.describe("/profiles/[id]", () => {
       // subtitle1 renders as <h6>
       await expect(page.getByRole("heading", { name: "活動サマリー" })).toBeVisible();
       await expect(page.getByText("作成した算額")).toBeVisible();
-      // "奉納済み算額" appears in both StatCard label (span) and section heading (h6)
-      // target only the caption span inside the activity summary stat card
+      // "奉納済み算額" は StatCard のラベルとセクション見出し（h6）の両方に出るため、
+      // 活動サマリーの StatCard の中だけを対象にする
       await expect(
-        page.locator("span").filter({ hasText: /^奉納済み算額$/ }),
+        page.getByTestId("stat-card-dedicated").getByText("奉納済み算額"),
       ).toBeVisible();
     });
 

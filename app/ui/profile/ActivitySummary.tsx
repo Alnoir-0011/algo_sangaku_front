@@ -46,10 +46,22 @@ export default function ActivitySummary({
         活動サマリー
       </Typography>
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-        <StatCard label="作成した算額" value={sangakuCount} />
-        <StatCard label="奉納済み算額" value={dedicatedSangakuCount} />
+        <StatCard
+          label="作成した算額"
+          value={sangakuCount}
+          testId="stat-card-sangaku"
+        />
+        <StatCard
+          label="奉納済み算額"
+          value={dedicatedSangakuCount}
+          testId="stat-card-dedicated"
+        />
         {savedSangakuCount !== undefined && (
-          <StatCard label="保存した算額" value={savedSangakuCount} />
+          <StatCard
+            label="保存した算額"
+            value={savedSangakuCount}
+            testId="stat-card-saved"
+          />
         )}
         <StatCard
           label="提出した回答"
