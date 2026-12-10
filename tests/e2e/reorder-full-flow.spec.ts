@@ -52,6 +52,95 @@ async function dragLocatorTo(page: Page, source: Locator, target: Locator) {
   await page.waitForTimeout(100);
 }
 
+// 神社の算額一覧に、コード算額と並べ替え算額が混在する状態を作る MSW ハンドラ
+const mixedKindsHandlers = () => [
+  http.get(`${apiUrl}/api/v1/shrines/1`, () => {
+    return HttpResponse.json(
+      {
+        data: {
+          id: "1",
+          type: "shrine",
+          attributes: {
+            name: "test_shrine",
+            address: "test_address",
+            latitude: 35.70204829610801,
+            longitude: 139.76789333814216,
+            place_id: "test_place_id_1",
+          },
+        },
+      },
+      { status: 200 },
+    );
+  }),
+  http.get(`${apiUrl}/api/v1/shrines/1/sangakus`, () => {
+    return HttpResponse.json(
+      {
+        data: [
+          {
+            id: "1",
+            type: "sangaku",
+            attributes: {
+              title: "code_sangaku_title",
+              description: "code_sangaku_description",
+              source: "puts 'Hello world'",
+              difficulty: "normal",
+              inputs: [],
+              kind: "code",
+            },
+            relationships: {
+              user: { data: { id: "2", type: "user" } },
+              shrine: { data: { id: "1", type: "shrine" } },
+            },
+          },
+          {
+            id: "2",
+            type: "sangaku",
+            attributes: {
+              title: "reorder_sangaku_title",
+              description: "reorder_sangaku_description",
+              source: null,
+              difficulty: "normal",
+              inputs: [],
+              kind: "reorder",
+            },
+            relationships: {
+              user: { data: { id: "2", type: "user" } },
+              shrine: { data: { id: "1", type: "shrine" } },
+            },
+          },
+        ],
+      },
+      { status: 200, headers: { "total-pages": "1" } },
+    );
+  }),
+  http.get(`${apiUrl}/api/v1/user/saved_sangaku_ids`, () => {
+    return HttpResponse.json({ saved_sangaku_ids: [] }, { status: 200 });
+  }),
+  http.post(`${apiUrl}/api/v1/sangakus/2/save`, () => {
+    return HttpResponse.json(
+      {
+        data: {
+          id: "2",
+          type: "sangaku",
+          attributes: {
+            title: "reorder_sangaku_title",
+            description: "reorder_sangaku_description",
+            source: null,
+            difficulty: "normal",
+            inputs: [],
+            kind: "reorder",
+          },
+          relationships: {
+            user: { data: { id: "2", type: "user" } },
+            shrine: { data: { id: "1", type: "shrine" } },
+          },
+        },
+      },
+      { status: 200 },
+    );
+  }),
+];
+
 // 並べ替え算額の作成フロー全体
 test.describe("reorder sangaku full creation flow", () => {
   test.use({
@@ -296,99 +385,13 @@ test.describe("reorder sangaku full creation flow", () => {
     });
   });
 
-  // 神社の算額一覧に複数の kind が混在するとき、コード算額と並べ替え算額が正しい kind バッジ付きで一緒に見え、並べ替え算額を保存できる
-  test("should allow me to see code and reorder sangakus together with correct kind badges and save the reorder sangaku when the shrine sangaku list contains mixed kinds", async ({
+  // 神社の算額一覧に複数の kind が混在するとき、コード算額と並べ替え算額が正しい kind バッジ付きで見える
+  test("should allow me to see code and reorder sangakus together with correct kind badges when the shrine sangaku list contains mixed kinds", async ({
     page,
     msw,
   }) => {
     // Arrange
-    msw.use(
-      http.get(`${apiUrl}/api/v1/shrines/1`, () => {
-        return HttpResponse.json(
-          {
-            data: {
-              id: "1",
-              type: "shrine",
-              attributes: {
-                name: "test_shrine",
-                address: "test_address",
-                latitude: 35.70204829610801,
-                longitude: 139.76789333814216,
-                place_id: "test_place_id_1",
-              },
-            },
-          },
-          { status: 200 },
-        );
-      }),
-      http.get(`${apiUrl}/api/v1/shrines/1/sangakus`, () => {
-        return HttpResponse.json(
-          {
-            data: [
-              {
-                id: "1",
-                type: "sangaku",
-                attributes: {
-                  title: "code_sangaku_title",
-                  description: "code_sangaku_description",
-                  source: "puts 'Hello world'",
-                  difficulty: "normal",
-                  inputs: [],
-                  kind: "code",
-                },
-                relationships: {
-                  user: { data: { id: "2", type: "user" } },
-                  shrine: { data: { id: "1", type: "shrine" } },
-                },
-              },
-              {
-                id: "2",
-                type: "sangaku",
-                attributes: {
-                  title: "reorder_sangaku_title",
-                  description: "reorder_sangaku_description",
-                  source: null,
-                  difficulty: "normal",
-                  inputs: [],
-                  kind: "reorder",
-                },
-                relationships: {
-                  user: { data: { id: "2", type: "user" } },
-                  shrine: { data: { id: "1", type: "shrine" } },
-                },
-              },
-            ],
-          },
-          { status: 200, headers: { "total-pages": "1" } },
-        );
-      }),
-      http.get(`${apiUrl}/api/v1/user/saved_sangaku_ids`, () => {
-        return HttpResponse.json({ saved_sangaku_ids: [] }, { status: 200 });
-      }),
-      http.post(`${apiUrl}/api/v1/sangakus/2/save`, () => {
-        return HttpResponse.json(
-          {
-            data: {
-              id: "2",
-              type: "sangaku",
-              attributes: {
-                title: "reorder_sangaku_title",
-                description: "reorder_sangaku_description",
-                source: null,
-                difficulty: "normal",
-                inputs: [],
-                kind: "reorder",
-              },
-              relationships: {
-                user: { data: { id: "2", type: "user" } },
-                shrine: { data: { id: "1", type: "shrine" } },
-              },
-            },
-          },
-          { status: 200 },
-        );
-      }),
-    );
+    msw.use(...mixedKindsHandlers());
     await setSession(page);
 
     // Act: 神社の算額一覧ページへアクセスする
@@ -415,6 +418,20 @@ test.describe("reorder sangaku full creation flow", () => {
         .getByTestId("sangaku-card")
         .filter({ has: reorderTitle })
         .getByText("並べ替え"),
+    ).toBeVisible();
+  });
+
+  // 神社の算額一覧に複数の kind が混在するとき、並べ替え算額を保存できる
+  test("should allow me to save the reorder sangaku when the shrine sangaku list contains mixed kinds", async ({
+    page,
+    msw,
+  }) => {
+    // Arrange
+    msw.use(...mixedKindsHandlers());
+    await setSession(page);
+    await page.goto("/shrines/1/sangakus");
+    await expect(
+      page.getByRole("heading", { name: "reorder_sangaku_title" }),
     ).toBeVisible();
 
     // Act: reorder形式のカードの保存ボタンをクリックする
