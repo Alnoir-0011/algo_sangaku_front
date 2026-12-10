@@ -45,14 +45,11 @@ async function dragLocatorTo(page: Page, source: Locator, target: Locator) {
     { steps: 20 },
   );
   await page.mouse.up();
-  // ドロップ後の state 更新・再レンダリングが完了するまで待つ。次のドラッグの
-  // boundingBox 取得がこのレンダリング中の座標を掴まないようにするため。
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
-  );
+  // dnd-kit は、ドラッグの終了から 50ms の間、document の click を止める（PointerSensor の
+  // detach）。その間のクリックはアプリに届かないため、次の操作はそれより後に行う。
+  // 状態を観測できないので、この待ちは時間で置くしかない。rAF の待ちでは 50ms に満たず、
+  // 直後に押した「解答を終了する」が握りつぶされた。再レンダリングの完了も、ここで兼ねる。
+  await page.waitForTimeout(100);
 }
 
 // 並べ替え算額の作成フロー全体
