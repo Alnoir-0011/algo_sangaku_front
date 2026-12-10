@@ -434,18 +434,23 @@ test.describe("/sangakus/create", () => {
       ).toBeVisible({ timeout: 10_000 });
     });
 
-    // Markdown をプレビューすると、レンダリング結果と空のプレースホルダーが見える
-    test("should allow me to preview markdown content with rendered content and empty placeholder", async ({ page }) => {
+    // 問題文が空のままプレビューすると、プレースホルダーが見える
+    test("should allow me to see the placeholder when I preview an empty description", async ({ page }) => {
       await setSession(page);
       await page.goto("/sangakus/create?kind=code");
       await waitForInteractive(page.getByLabel("問題文"));
 
-      // 空の状態でプレビューに切り替えてプレースホルダーを確認
       await page.getByRole("button", { name: "プレビュー" }).click();
-      await expect(page.getByText("プレビューが表示されます")).toBeVisible();
 
-      // 編集に戻りMarkdownコンテンツを入力
-      await page.getByRole("button", { name: "編集" }).click();
+      await expect(page.getByText("プレビューが表示されます")).toBeVisible();
+    });
+
+    // Markdown を入力してプレビューすると、レンダリング結果が見える
+    test("should allow me to see the rendered content when I preview markdown", async ({ page }) => {
+      await setSession(page);
+      await page.goto("/sangakus/create?kind=code");
+      await waitForInteractive(page.getByLabel("問題文"));
+
       // Firefox では TextField リマウント後に label-input 関連付けが再確立されないため
       // placeholder で特定する
       const descriptionField = page.getByPlaceholder("マークダウン記法で記述できます");
@@ -463,14 +468,16 @@ test.describe("/sangakus/create", () => {
       ].join("\n");
       await descriptionField.fill(markdownContent);
 
-      // プレビューに切り替えてレンダリングされたコンテンツを確認
       await page.getByRole("button", { name: "プレビュー" }).click();
+
       await expect(page.getByText("インライン")).toBeVisible();
-      await expect(page
+      await expect(
+        page
           .getByRole("code")
           .filter({ hasText: "puts" })
           // Monaco のエディタ自体も role="code" を持つため、除外する
-          .filter({ hasNot: page.getByRole("textbox", { name: "Editor content" }) })).toBeVisible();
+          .filter({ hasNot: page.getByRole("textbox", { name: "Editor content" }) }),
+      ).toBeVisible();
       await expect(page.getByRole("table")).toBeVisible();
       await expect(page.getByRole("columnheader", { name: "列1" })).toBeVisible();
       await expect(page.getByRole("cell", { name: "A" })).toBeVisible();
