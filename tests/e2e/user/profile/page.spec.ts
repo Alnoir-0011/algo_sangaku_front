@@ -150,8 +150,8 @@ test.describe("/user/profile", () => {
       await expect(flash).toContainText("プロフィールを更新しました");
     });
 
-    // API が 400 を返したとき、バリデーションエラーが見える
-    test("should allow me to see validation error when API returns 400", async ({ page, msw }) => {
+    // API が 400 を返したとき、バリデーションエラーが見え、入力した値が残る
+    test("should allow me to see validation error and keep my input when API returns 400", async ({ page, msw }) => {
       msw.use(
         http.patch(`${apiUrl}/api/v1/user/profile`, () => {
           return HttpResponse.json({
@@ -164,10 +164,13 @@ test.describe("/user/profile", () => {
       await setSession(page);
       await page.goto("/user/profile");
       // required フィールドなので有効な値を入力してサーバー側のバリデーションエラーをテスト
-      await page.getByRole("textbox", { name: "ニックネーム" }).fill("invalid_value");
+      const nicknameField = page.getByRole("textbox", { name: "ニックネーム" });
+      await nicknameField.fill("invalid_value");
       await page.getByRole("button", { name: "保存" }).click();
       await expect(page.getByTestId("nicknameError")).toBeVisible({ timeout: 10_000 });
       await expect(page.getByTestId("nicknameError")).toHaveText("は不正な値です");
+      // フォームは送信後にリセットされるため、エラー時に入力値が残るのは state.values を返しているから
+      await expect(nicknameField).toHaveValue("invalid_value");
     });
   });
 });
